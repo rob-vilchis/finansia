@@ -38,6 +38,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `/categories/[id]` — Category detail
 - `/analysis` — Spending analysis with charts
 - `/telegram` — Connect/disconnect the Telegram bot
+- `/notificaciones` — Token, MacroDroid setup steps and activity log for phone-notification import
 
 ### API Routes (`app/api/`)
 
@@ -90,6 +91,12 @@ Tool input schemas dynamically build `z.enum()` arrays from the user's actual ca
 - Replies: model Markdown → Telegram HTML (`lib/telegram/format.ts`), chunked under 4096 chars, plain-text fallback on 400.
 - Statements: when a message carries a PDF, `buildFinanceAssistant` gets an `importStatement` callback and exposes an `importStatement` tool. The model decides statement vs. single receipt and picks the account; the bot runs the shared importer in the background, replies right away, then sends a summary (created / duplicates / to review). The PDF placeholder stored in memory keeps the Telegram `file_id` (`(ref:…)`), so the import can still happen on the next message (e.g. after asking which account).
 - Commands: `/start`, `/ayuda`, `/nuevo`, `/desvincular`. Voice notes are not supported yet.
+
+### Phone Notification Import (`lib/services/notificationImport.ts`, `app/api/notifications/ingest/route.ts`)
+
+- Android only: MacroDroid forwards bank-app notifications to `POST /api/notifications/ingest`. The route is public in `middleware.ts` and authenticated by a personal token (`Authorization: Bearer fin_…`, only its SHA-256 is stored in `notification_tokens`, one per user, managed on `/notificaciones`). It accepts JSON, form-encoded or a text/plain body (`app`, `title`, `account` may be query params), answers 202 and processes in `waitUntil`.
+- Flow: same app+title+text within 10 min → ignored as a repeat; no money-looking text → ignored without calling the model; otherwise Claude (`generateObject`) decides whether it's a movement and picks type, amount, account and category. A transaction with the same type/amount/account within ±24h is treated as a duplicate. Notification text is only stored (`notification_events`) when it became a transaction, so OTPs are never kept. When Telegram is linked the bot announces each import.
+- Statement reconciliation: `processStatement` calls `claimNotificationMatch` for each row first; a notification transaction on the same account/type/amount within ±4 days absorbs the row (atomic UPDATE, one row per notification, re-importing the same statement still matches).
 
 ### Statement Processing (`app/api/upload-statement/route.ts`)
 

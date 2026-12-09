@@ -71,6 +71,13 @@
       "when": 1794081149069,
       "tag": "0009_telegram_bot",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796839128799,
+      "tag": "0010_notification_import",
+      "breakpoints": true
     }
   ]
 }
