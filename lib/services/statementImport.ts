@@ -3,7 +3,11 @@ import {
   createStatementUpload,
   updateStatementUploadStatus,
 } from "@/lib/services/statements";
-import { createTransactionIfUnique } from "@/lib/services/transactions";
+import { claimNotificationMatch } from "@/lib/services/notificationImport";
+import {
+  createTransactionIfUnique,
+  normalizeDate,
+} from "@/lib/services/transactions";
 import { generateObject } from "ai";
 import { revalidatePath } from "next/cache";
 import z from "zod";
@@ -29,7 +33,10 @@ export type StatementImportResult = {
   created: number;
   /** Of `created`, how many were flagged for review in /data/review. */
   needsReview: number;
-  /** Rows that matched an existing transaction (date + amount + type). */
+  /**
+   * Rows that matched an existing transaction (date + amount + type), or a
+   * transaction already created from a phone notification.
+   */
   duplicates: number;
   /** Rows that failed to insert. */
   failed: number;
@@ -132,16 +139,27 @@ export async function processStatement(
     console.log(`Generated ${response.object.length} transactions from AI`);
 
     const results = await Promise.allSettled(
-      response.object.map((transaction) =>
-        createTransactionIfUnique({
+      response.object.map(async (transaction) => {
+        // Already recorded from a phone notification a few days earlier?
+        const notificationTransactionId = await claimNotificationMatch({
+          userId,
+          accountId,
+          type: transaction.type,
+          amount: transaction.amount,
+          date: normalizeDate(transaction.date, transaction.time),
+        });
+        if (notificationTransactionId) {
+          return { created: false as const, transaction: null };
+        }
+        return createTransactionIfUnique({
           userId,
           ...transaction,
           // The account comes from the user, not the model.
           ...(transaction.type === "expense"
             ? { sourceAccountId: accountId }
             : { targetAccountId: accountId }),
-        }),
-      ),
+        });
+      }),
     );
 
     for (const r of results) {
@@ -149,7 +167,7 @@ export async function processStatement(
       else if (!r.value.created) result.duplicates++;
       else {
         result.created++;
-        if (r.value.transaction.isUnverified) result.needsReview++;
+        if (r.value.transaction?.isUnverified) result.needsReview++;
       }
     }
 

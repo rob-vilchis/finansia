@@ -71,7 +71,7 @@ function isVerified() {
   );
 }
 
-function normalizeDate(date: string | Date, time?: string): Date {
+export function normalizeDate(date: string | Date, time?: string): Date {
   const base = typeof date === "string" ? new Date(date) : date;
   if (time && typeof date === "string" && !date.includes("T")) {
     const [h, m = "0", s = "0"] = time.split(":");
