@@ -37,8 +37,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `/categories` — Category management
 - `/categories/[id]` — Category detail
 - `/analysis` — Spending analysis with charts
-- `/telegram` — Connect/disconnect the Telegram bot
-- `/notificaciones` — Token, MacroDroid setup steps and activity log for phone-notification import
+- `/integraciones` — Hub for every integration (one sidebar entry); `/telegram` and `/notificaciones` redirect to the pages below
+- `/integraciones/telegram` — Connect/disconnect the Telegram bot
+- `/integraciones/notificaciones` — Token, MacroDroid setup steps and activity log for phone-notification import
+- `/integraciones/recibos` — Token, Gmail Apps Script and recent receipts for the Rappi/Amazon receipt import
 
 ### API Routes (`app/api/`)
 
@@ -97,6 +99,12 @@ Tool input schemas dynamically build `z.enum()` arrays from the user's actual ca
 - Android only: MacroDroid forwards bank-app notifications to `POST /api/notifications/ingest`. The route is public in `middleware.ts` and authenticated by a personal token (`Authorization: Bearer fin_…`, only its SHA-256 is stored in `notification_tokens`, one per user, managed on `/notificaciones`). It accepts JSON, form-encoded or a text/plain body (`app`, `title`, `account` may be query params), answers 202 and processes in `waitUntil`.
 - Flow: same app+title+text within 10 min → ignored as a repeat; no money-looking text → ignored without calling the model; otherwise Claude (`generateObject`) decides whether it's a movement and picks type, amount, account and category. A transaction with the same type/amount/account within ±24h is treated as a duplicate. Notification text is only stored (`notification_events`) when it became a transaction, so OTPs are never kept. When Telegram is linked the bot announces each import.
 - Statement reconciliation: `processStatement` calls `claimNotificationMatch` for each row first; a notification transaction on the same account/type/amount within ±4 days absorbs the row (atomic UPDATE, one row per notification, re-importing the same statement still matches).
+
+### Purchase Receipt Import (`lib/services/receiptImport.ts`, `app/api/receipts/ingest/route.ts`)
+
+- Bank notifications only say "RAPPI" or "AMAZON". A Google Apps Script that the user pastes into their own Gmail (shown on `/integraciones/recibos`) posts new Rappi/Amazon order emails every 10 min to `POST /api/receipts/ingest` (public in `middleware.ts`, same `fin_` token as notifications, JSON `{ messageId, from, subject, date, text }`, answers synchronously). The script labels threads `finansia-importado` only when every post succeeded.
+- Claude (`generateObject`) extracts store, short name, items, total, charge time, card last 4, order id and an expense category. Only those fields are stored in `purchase_receipts` (never the raw email, address or courier). Same Gmail message id → repeat; a stored `error` row is deleted and retried; a cancellation email cancels the pending receipt with the same order id.
+- Receipts never create transactions. Matching: an expense whose description or notification mentions the platform, amount within ±10% (exact wins), not linked to another receipt, within ±12h (Rappi) or −1/+10 days (Amazon, charged at shipment). It runs when the receipt arrives and when a notification creates an expense (`applyPendingReceipt` in `ingestNotification`). On match the transaction becomes "Rappi · <tienda>" / "Amazon · <producto>" and takes the receipt's category; the review flag is left as is.
 
 ### Statement Processing (`app/api/upload-statement/route.ts`)
 

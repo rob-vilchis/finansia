@@ -18,6 +18,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { IntegrationHeader } from "../shared";
 
 interface LinkInfo {
   telegramUsername: string | null;
@@ -137,17 +138,9 @@ export default function TelegramConnect({
   return (
     <div className="min-h-screen bg-app font-(family-name:--font-outfit) w-full px-5 md:px-10 py-8 pb-28">
       <div className="w-full max-w-2xl mx-auto space-y-6">
-        <header>
-          <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-accent-fg">
-            Integraciones
-          </p>
-          <h1 className="mt-1.5 text-3xl md:text-4xl font-bold tracking-tight text-ink leading-none">
-            Telegram
-          </h1>
-          <p className="mt-3 text-sm text-ink-subtle">
-            Registra tus gastos en segundos mandando un mensaje, sin abrir la app.
-          </p>
-        </header>
+        <IntegrationHeader title="Telegram">
+          Registra tus gastos en segundos mandando un mensaje, sin abrir la app.
+        </IntegrationHeader>
 
         <GlassCard className="p-5">
           {link ? (

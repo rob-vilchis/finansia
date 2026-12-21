@@ -2,7 +2,14 @@ import { withSentryConfig } from "@sentry/nextjs";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */ experimental: {
+  // Telegram and notifications moved under Integraciones; keep old links working.
+  async redirects() {
+    return [
+      { source: "/telegram", destination: "/integraciones/telegram", permanent: true },
+      { source: "/notificaciones", destination: "/integraciones/notificaciones", permanent: true },
+    ];
+  },
+  experimental: {
     serverComponentsExternalPackages: ["pdf2json"],
     serverActions: {
       // finansia.app 308-redirects to www.finansia.app. A Server Action posted
