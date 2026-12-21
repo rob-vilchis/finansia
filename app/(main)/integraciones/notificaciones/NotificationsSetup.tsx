@@ -1,21 +1,11 @@
 "use client";
 
-import {
-  createNotificationTokenAction,
-  getNotificationEventsAction,
-  revokeNotificationTokenAction,
-} from "@/app/actions/notifications";
-import { useToast } from "@/app/components/GenericToast";
+import { getNotificationEventsAction } from "@/app/actions/notifications";
 import { GlassButton, GlassCard, SectionHeading } from "@/app/components/ui/glass";
 import { cn } from "@/lib/utils";
-import { BellRing, Copy, KeyRound, RefreshCw, Trash2 } from "lucide-react";
+import { BellRing, RefreshCw } from "lucide-react";
 import { useState } from "react";
-
-interface TokenInfo {
-  tokenPrefix: string;
-  createdAt: string;
-  lastUsedAt: string | null;
-}
+import { formatDateTime, IntegrationHeader, TokenCard, type TokenInfo } from "../shared";
 
 interface EventRow {
   id: string;
@@ -38,32 +28,6 @@ const statusStyles: Record<string, { label: string; className: string }> = {
   error: { label: "Error", className: "text-expense bg-expense-soft border-expense-border" },
 };
 
-function formatDateTime(iso: string) {
-  return new Date(iso).toLocaleString("es-MX", {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-function CopyField({ label, value, onCopy }: { label: string; value: string; onCopy: (v: string) => void }) {
-  return (
-    <div className="space-y-1.5">
-      <p className="text-xs text-ink-subtle">{label}</p>
-      <div className="flex items-center gap-2">
-        <code className="flex-1 min-w-0 truncate px-3 py-2 rounded-lg bg-surface-strong border border-edge-strong text-sm text-ink select-all">
-          {value}
-        </code>
-        <GlassButton variant="secondary" onClick={() => onCopy(value)} className="flex items-center gap-2 shrink-0">
-          <Copy size={14} />
-          Copiar
-        </GlassButton>
-      </div>
-    </div>
-  );
-}
-
 export default function NotificationsSetup({
   endpoint,
   initialToken,
@@ -73,47 +37,7 @@ export default function NotificationsSetup({
   initialToken: TokenInfo | null;
   initialEvents: EventRow[];
 }) {
-  const { showToast } = useToast();
-  const [token, setToken] = useState<TokenInfo | null>(initialToken);
-  const [plainToken, setPlainToken] = useState<string | null>(null);
   const [events, setEvents] = useState<EventRow[]>(initialEvents);
-  const [busy, setBusy] = useState(false);
-
-  const copy = async (value: string) => {
-    try {
-      await navigator.clipboard.writeText(value);
-      showToast({ title: "Copiado", message: "Pégalo en MacroDroid.", variant: "info" });
-    } catch {
-      showToast({ title: "No se pudo copiar", message: "Selecciónalo y cópialo a mano.", variant: "warning" });
-    }
-  };
-
-  const handleGenerate = async () => {
-    setBusy(true);
-    const result = await createNotificationTokenAction();
-    setBusy(false);
-    if (!result.success || !result.data) {
-      showToast({ title: "Error", message: result.message, variant: "error" });
-      return;
-    }
-    setPlainToken(result.data.token);
-    setToken({ tokenPrefix: result.data.tokenPrefix, createdAt: result.data.createdAt, lastUsedAt: null });
-  };
-
-  const handleRevoke = async () => {
-    setBusy(true);
-    const result = await revokeNotificationTokenAction();
-    setBusy(false);
-    if (result.success) {
-      setToken(null);
-      setPlainToken(null);
-    }
-    showToast({
-      title: result.success ? "Token revocado" : "Error",
-      message: result.success ? "Tu teléfono ya no podrá enviar notificaciones." : result.message,
-      variant: result.success ? "success" : "error",
-    });
-  };
 
   const refreshEvents = async () => {
     const result = await getNotificationEventsAction();
@@ -123,59 +47,12 @@ export default function NotificationsSetup({
   return (
     <div className="min-h-screen bg-app font-(family-name:--font-outfit) w-full px-5 md:px-10 py-8 pb-28">
       <div className="w-full max-w-2xl mx-auto space-y-6">
-        <header>
-          <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-accent-fg">Integraciones</p>
-          <h1 className="mt-1.5 text-3xl md:text-4xl font-bold tracking-tight text-ink leading-none">
-            Notificaciones
-          </h1>
-          <p className="mt-3 text-sm text-ink-subtle">
-            Registra tus compras automáticamente con las notificaciones de tus apps de banco en Android, usando
-            MacroDroid.
-          </p>
-        </header>
+        <IntegrationHeader title="Notificaciones">
+          Registra tus compras automáticamente con las notificaciones de tus apps de banco en Android, usando
+          MacroDroid.
+        </IntegrationHeader>
 
-        <GlassCard className="p-5 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft border border-accent-border">
-                <KeyRound size={16} className="text-accent" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-ink">{token ? "Token activo" : "Sin token"}</p>
-                <p className="text-xs text-ink-subtle">
-                  {token
-                    ? `${token.tokenPrefix}… · ${
-                        token.lastUsedAt ? `último uso ${formatDateTime(token.lastUsedAt)}` : "aún sin usar"
-                      }`
-                    : "Genera un token para conectar tu teléfono."}
-                </p>
-              </div>
-            </div>
-            <div className="flex gap-2">
-              {token && (
-                <GlassButton variant="danger" onClick={handleRevoke} disabled={busy} className="flex items-center gap-2">
-                  <Trash2 size={14} />
-                  Revocar
-                </GlassButton>
-              )}
-              <GlassButton onClick={handleGenerate} disabled={busy} className="flex items-center gap-2">
-                <KeyRound size={14} />
-                {token ? "Generar otro" : "Generar token"}
-              </GlassButton>
-            </div>
-          </div>
-
-          {plainToken && (
-            <div className="space-y-3 pt-4 border-t border-edge-soft">
-              <p className="text-xs text-warn">
-                Copia el token ahora: por seguridad no se vuelve a mostrar. Si generas otro, el anterior deja de
-                funcionar.
-              </p>
-              <CopyField label="Encabezado Authorization" value={`Bearer ${plainToken}`} onCopy={copy} />
-            </div>
-          )}
-          <CopyField label="URL" value={endpoint} onCopy={copy} />
-        </GlassCard>
+        <TokenCard initialToken={initialToken} endpoint={endpoint} copyMessage="Pégalo en MacroDroid." />
 
         <section className="space-y-3">
           <SectionHeading>Configura MacroDroid</SectionHeading>
