@@ -4,6 +4,12 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */ experimental: {
     serverComponentsExternalPackages: ["pdf2json"],
+    serverActions: {
+      // finansia.app 308-redirects to www.finansia.app. A Server Action posted
+      // to the bare domain keeps `Origin: finansia.app` after the redirect, so
+      // Next rejects it as a host mismatch unless the bare domain is allowed.
+      allowedOrigins: ["finansia.app", "www.finansia.app"],
+    },
   },
 };
 
