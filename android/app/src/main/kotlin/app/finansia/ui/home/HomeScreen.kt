@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.finansia.R
 import app.finansia.core.api.Goal
 import app.finansia.core.api.Movement
@@ -44,7 +45,10 @@ import app.finansia.core.api.Tip
 import app.finansia.core.ledger.Ledger
 import app.finansia.core.ledger.MonthTotals
 import app.finansia.data.Book
+import app.finansia.data.SessionState
 import app.finansia.ui.BookViewModel
+import app.finansia.ui.ButtonKind
+import app.finansia.ui.GlassButton
 import app.finansia.ui.GlassCard
 import app.finansia.ui.IconAction
 import app.finansia.ui.SectionHeading
@@ -94,6 +98,24 @@ fun HomeScreen(
         }
         if (book.goals.isNotEmpty()) item { Goals(book.goals) }
         if (book.tips.isNotEmpty()) item { Tips(book.tips.take(3)) }
+        item { SessionRow(model) }
+    }
+}
+
+@Composable
+private fun SessionRow(model: BookViewModel) {
+    val session by model.sessionState.collectAsStateWithLifecycle()
+    val signedIn = session as? SessionState.SignedIn ?: return
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            signedIn.email ?: "Sesión iniciada",
+            Modifier.weight(1f).padding(end = 12.dp),
+            color = Tokens.InkSubtle,
+            fontSize = 14.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        GlassButton("Cerrar sesión", model::signOut, kind = ButtonKind.GHOST)
     }
 }
 

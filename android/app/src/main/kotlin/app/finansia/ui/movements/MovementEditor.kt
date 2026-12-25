@@ -22,6 +22,7 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -88,6 +89,9 @@ fun MovementEditor(
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var askDelete by remember { mutableStateOf(false) }
+
+    // A complaint about a field goes away once the user changes something.
+    LaunchedEffect(type, amount, description, category, source, target) { error = null }
 
     fun draft(): MovementDraft? {
         val value = amount.replace(",", "").trim().toBigDecimalOrNull()
