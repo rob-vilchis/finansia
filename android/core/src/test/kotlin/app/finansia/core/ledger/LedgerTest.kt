@@ -37,6 +37,14 @@ class LedgerTest {
         assertEquals(LocalDate.of(2026, 12, 24), Ledger.dayOf(movement("2026-12-24T00:00:00.000Z"), mexico))
     }
 
+    @Test fun `any time picked on screen comes back as the same day`() {
+        val day = LocalDate.of(2026, 12, 24)
+        for (hour in 0..23) {
+            val moment = Ledger.momentOf(day, java.time.LocalTime.of(hour, 0), mexico)
+            assertEquals("$hour:00", day, Ledger.dayOf(movement(moment.toString()), mexico))
+        }
+    }
+
     @Test fun `month totals count the last evening and skip transfers`() {
         val list = listOf(
             movement("2027-01-01T03:00:00Z", "100.10"), // Dec 31, 9 PM in Mexico

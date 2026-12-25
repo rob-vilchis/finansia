@@ -7,7 +7,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import app.finansia.ui.FinansiaTheme
-import app.finansia.ui.imports.ImportScreen
+import app.finansia.ui.shell.AppShell
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -17,7 +17,7 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         setContent {
-            FinansiaTheme { ImportScreen() }
+            FinansiaTheme { AppShell() }
         }
     }
 }

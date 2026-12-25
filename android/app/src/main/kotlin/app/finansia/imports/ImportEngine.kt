@@ -24,7 +24,6 @@ import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
-import java.util.concurrent.TimeUnit
 
 enum class FlushResult { DONE, RETRY, NEEDS_TOKEN }
 
@@ -40,17 +39,12 @@ data class Caught(
  * Finansia. The listener sends right away; [SendWorker] picks up what could
  * not go out then.
  */
-class ImportEngine(private val context: Context) {
+class ImportEngine(private val context: Context, private val http: OkHttpClient) {
     val settings = ImportSettings(context)
     val outbox = Outbox(context)
     val alerts = ImportAlerts(context)
     private val sending = Mutex()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-
-    private val http = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .callTimeout(40, TimeUnit.SECONDS)
-        .build()
 
     private var client = IngestClient(BuildConfig.SERVER_URL.toHttpUrl(), http)
 

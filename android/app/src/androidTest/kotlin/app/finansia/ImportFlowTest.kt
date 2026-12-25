@@ -1,6 +1,5 @@
 package app.finansia
 
-import android.graphics.Bitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -14,6 +13,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import app.finansia.data.SessionState
 import app.finansia.imports.OutboxState
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -31,7 +31,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
 import java.time.Instant
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -65,6 +64,7 @@ class ImportFlowTest {
         }
         server.start()
         engine.useServer(server.url("/"))
+        app.session = FakeSession(SessionState.SignedOut)
         shell("cmd notification allow_listener $listener")
         shell("pm grant app.finansia android.permission.POST_NOTIFICATIONS")
         waitFor("Android binds the listener") { engine.listenerConnected }
@@ -79,6 +79,10 @@ class ImportFlowTest {
     @Test fun setsUpFromTheScreenAndImports() {
         engine.disconnect()
         ActivityScenario.launch(MainActivity::class.java).use {
+            compose.onNodeWithText("Entra con la misma cuenta que usas en la web.").assertIsDisplayed()
+            screenshot("0-entrar")
+            // The import works without signing in.
+            compose.onNodeWithText("Solo importar notificaciones").performClick()
             compose.onNodeWithText("Importar notificaciones").assertIsDisplayed()
             screenshot("1-sin-configurar")
 
@@ -96,6 +100,7 @@ class ImportFlowTest {
         engine.setWatched(SHELL, true)
 
         ActivityScenario.launch(MainActivity::class.java).use {
+            compose.onNodeWithText("Notificaciones").performClick()
             compose.waitUntil(10_000) { compose.onAllNodesWithText("Activa").fetchSemanticsNodes().isNotEmpty() }
             val before = System.currentTimeMillis()
             post("Compra aprobada", "Pagaste \$1,250.50 en CAFE EL ARBOL con tu tarjeta 1234")
@@ -203,12 +208,8 @@ class ImportFlowTest {
     }
 
     private fun screenshot(name: String) {
-        val dir = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir") ?: return
         compose.waitForIdle()
-        Thread.sleep(500)
-        val picture = instrumentation.uiAutomation.takeScreenshot() ?: return
-        File(dir).mkdirs()
-        File(dir, "$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        saveScreenshot(name)
     }
 
     private companion object {

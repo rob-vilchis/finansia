@@ -94,13 +94,17 @@ Tool input schemas dynamically build `z.enum()` arrays from the user's actual ca
 
 ### Phone Notification Import (`lib/services/notificationImport.ts`, `app/api/notifications/ingest/route.ts`)
 
-- Android only: MacroDroid forwards bank-app notifications to `POST /api/notifications/ingest`. The route is public in `middleware.ts` and authenticated by a personal token (`Authorization: Bearer fin_…`, only its SHA-256 is stored in `notification_tokens`, one per user, managed on `/notificaciones`). It accepts JSON, form-encoded or a text/plain body (`app`, `title`, `account` may be query params), answers 202 and processes in `waitUntil`.
+- Android only: the app in `android/` (or MacroDroid) forwards bank-app notifications to `POST /api/notifications/ingest`. The route is public in `middleware.ts` and authenticated by a personal token (`Authorization: Bearer fin_…`, only its SHA-256 is stored in `notification_tokens`, one per user, managed on `/notificaciones`). It accepts JSON, form-encoded or a text/plain body (`app`, `title`, `account` may be query params), answers 202 and processes in `waitUntil`. JSON bodies may carry `postedAt` (when the phone showed it), which dates the movement.
 - Flow: same app+title+text within 10 min → ignored as a repeat; no money-looking text → ignored without calling the model; otherwise Claude (`generateObject`) decides whether it's a movement and picks type, amount, account and category. A transaction with the same type/amount/account within ±24h is treated as a duplicate. Notification text is only stored (`notification_events`) when it became a transaction, so OTPs are never kept. When Telegram is linked the bot announces each import.
 - Statement reconciliation: `processStatement` calls `claimNotificationMatch` for each row first; a notification transaction on the same account/type/amount within ±4 days absorbs the row (atomic UPDATE, one row per notification, re-importing the same statement still matches).
 
 ### Statement Processing (`app/api/upload-statement/route.ts`)
 
 The parser lives in `lib/services/statementImport.ts` (`startStatementUpload` + `processStatement`) and is shared by the web upload route and the Telegram bot. Flow: PDF → Claude Sonnet via `generateObject` (native PDF input) → `createTransactionIfUnique` (skips date+amount+type duplicates) against the user-chosen account. Runs as background processing. Unverified transactions (where AI couldn't classify) are flagged with `isUnverified: true` for user review.
+
+### Android App (`android/`)
+
+Native Kotlin/Compose app in this same repo (see `android/README.md`). It signs in with Clerk and calls the routes in `app/api/` with a `Authorization: Bearer <session token>` header, so **changing a route's JSON can break the app**: update `android/core/.../api/Models.kt` and its tests in the same PR. Server Actions are not reachable from the app; anything it needs must be an API route. Design tokens are mirrored in `android/app/.../ui/Theme.kt`.
 
 ## Key Patterns
 

@@ -92,6 +92,8 @@ class FinansiaApiTest {
         token = null
         assertThrows(ApiException.SignedOut::class.java) { api.fetch(FinansiaApi.Feed.ACCOUNTS) }
         token = "sesion"
+        val noSignal = FinansiaApi(server.url("/"), OkHttpClient()) { throw java.io.IOException() }
+        assertThrows(ApiException.Offline::class.java) { noSignal.fetch(FinansiaApi.Feed.ACCOUNTS) }
         server.close()
         assertThrows(ApiException.Offline::class.java) { api.fetch(FinansiaApi.Feed.ACCOUNTS) }
     }

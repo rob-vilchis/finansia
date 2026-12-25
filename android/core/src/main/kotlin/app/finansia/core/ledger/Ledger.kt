@@ -4,6 +4,7 @@ import app.finansia.core.api.Movement
 import app.finansia.core.api.MovementType
 import java.math.BigDecimal
 import java.text.Normalizer
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
@@ -37,6 +38,14 @@ object Ledger {
         } else {
             movement.date.atZone(zone).toLocalDate()
         }
+    }
+
+    /** The moment for a day and time picked on screen, so that [dayOf] gives that day back. */
+    fun momentOf(day: LocalDate, time: LocalTime, zone: ZoneId): Instant {
+        val moment = day.atTime(time).atZone(zone).toInstant()
+        // Exactly 6:00 PM in Mexico is midnight UTC, which would read as a date without a time.
+        val looksDateOnly = moment.atOffset(ZoneOffset.UTC).toLocalTime() == LocalTime.MIDNIGHT
+        return if (looksDateOnly) moment.plusSeconds(1) else moment
     }
 
     fun byDay(movements: List<Movement>, zone: ZoneId): List<Pair<LocalDate, List<Movement>>> =

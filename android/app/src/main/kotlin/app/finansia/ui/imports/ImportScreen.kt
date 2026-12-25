@@ -18,15 +18,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -87,15 +85,13 @@ fun ImportScreen(model: ImportViewModel = viewModel()) {
 @Composable
 private fun Setup(model: ImportViewModel, state: ImportState, onPickApps: () -> Unit) {
     val context = LocalContext.current
-    val insets = WindowInsets.safeDrawing.asPaddingValues()
-
     LazyColumn(
-        Modifier.fillMaxSize().imePadding(),
+        Modifier.fillMaxSize().statusBarsPadding().imePadding(),
         contentPadding = PaddingValues(
             start = 20.dp,
             end = 20.dp,
-            top = insets.calculateTopPadding() + 20.dp,
-            bottom = insets.calculateBottomPadding() + 32.dp,
+            top = 20.dp,
+            bottom = 32.dp,
         ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -120,6 +116,7 @@ private fun Setup(model: ImportViewModel, state: ImportState, onPickApps: () -> 
             Step(
                 number = 2,
                 done = state.hasAccess,
+                hasActions = !state.hasAccess,
                 title = "Acceso a notificaciones",
                 detail = when {
                     !state.hasAccess -> "Android te pide activarlo a mano para Finansia."
@@ -127,20 +124,18 @@ private fun Setup(model: ImportViewModel, state: ImportState, onPickApps: () -> 
                     else -> "Dado. Android está conectando a Finansia."
                 },
             ) {
-                if (!state.hasAccess) {
-                    GlassButton("Dar acceso", { openListenerSettings(context, model) }, Modifier.fillMaxWidth())
-                    Text(
-                        "Si sale «Ajuste restringido», abre la info de la app, toca ⋮ arriba a la derecha y elige «Permitir ajustes restringidos». Luego vuelve aquí.",
-                        color = Tokens.InkSubtle,
-                        fontSize = 13.sp,
-                    )
-                    GlassButton(
-                        "Abrir info de la app",
-                        { openAppInfo(context) },
-                        Modifier.fillMaxWidth(),
-                        ButtonKind.SECONDARY,
-                    )
-                }
+                GlassButton("Dar acceso", { openListenerSettings(context, model) }, Modifier.fillMaxWidth())
+                Text(
+                    "Si sale «Ajuste restringido», abre la info de la app, toca ⋮ arriba a la derecha y elige «Permitir ajustes restringidos». Luego vuelve aquí.",
+                    color = Tokens.InkSubtle,
+                    fontSize = 13.sp,
+                )
+                GlassButton(
+                    "Abrir info de la app",
+                    { openAppInfo(context) },
+                    Modifier.fillMaxWidth(),
+                    ButtonKind.SECONDARY,
+                )
             }
         }
         item {
@@ -166,6 +161,7 @@ private fun Setup(model: ImportViewModel, state: ImportState, onPickApps: () -> 
             Step(
                 number = 4,
                 done = state.batteryFree,
+                hasActions = !state.batteryFree,
                 title = "Batería sin restricciones",
                 detail = if (state.batteryFree) {
                     "Android no va a detener la importación."
@@ -173,9 +169,7 @@ private fun Setup(model: ImportViewModel, state: ImportState, onPickApps: () -> 
                     "Evita que Android cierre Finansia en segundo plano."
                 },
             ) {
-                if (!state.batteryFree) {
-                    GlassButton("Quitar restricción", { askBattery(context) }, Modifier.fillMaxWidth())
-                }
+                GlassButton("Quitar restricción", { askBattery(context) }, Modifier.fillMaxWidth())
             }
         }
         item {
@@ -304,6 +298,7 @@ private fun Step(
     done: Boolean,
     title: String,
     detail: String,
+    hasActions: Boolean = true,
     actions: @Composable () -> Unit,
 ) {
     GlassCard {
@@ -320,10 +315,12 @@ private fun Step(
                 Text(detail, color = Tokens.InkMuted, fontSize = 14.sp)
             }
         }
-        Column(
-            Modifier.padding(top = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) { actions() }
+        if (hasActions) {
+            Column(
+                Modifier.padding(top = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) { actions() }
+        }
     }
 }
 

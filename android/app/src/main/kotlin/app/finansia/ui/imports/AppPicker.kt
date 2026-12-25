@@ -77,7 +77,7 @@ fun AppPicker(model: ImportViewModel, watched: Set<String>, onDone: () -> Unit) 
         GlassButton(
             "Listo",
             onDone,
-            Modifier.fillMaxWidth().padding(bottom = insets.calculateBottomPadding() + 16.dp),
+            Modifier.fillMaxWidth().padding(bottom = 16.dp),
         )
     }
 }

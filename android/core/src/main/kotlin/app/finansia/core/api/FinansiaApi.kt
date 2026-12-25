@@ -23,7 +23,8 @@ sealed class ApiException(message: String, cause: Throwable? = null) : Exception
 
 /**
  * The same JSON API the website uses. [sessionToken] is asked before every
- * request because Clerk's session tokens only last a minute.
+ * request because Clerk's session tokens only last a minute; it answers null
+ * when the session is over and throws IOException without a connection.
  *
  * Calls block; run them off the main thread.
  */
@@ -73,7 +74,11 @@ class FinansiaApi(
     }
 
     private fun call(method: String, path: String, body: JsonObject?): String {
-        val token = sessionToken() ?: throw ApiException.SignedOut()
+        val token = try {
+            sessionToken() ?: throw ApiException.SignedOut()
+        } catch (e: IOException) {
+            throw ApiException.Offline(e)
+        }
         val request = Request.Builder()
             .url(baseUrl.newBuilder().encodedPath(path).build())
             .header("Authorization", "Bearer $token")
