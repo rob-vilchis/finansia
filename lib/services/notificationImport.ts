@@ -95,6 +95,8 @@ export type NotificationPayload = {
   text: string;
   /** Optional account name to book against, overriding the model's choice. */
   account?: string | null;
+  /** When the phone showed it, if it says so; it may be delivered much later. */
+  postedAt?: Date | null;
 };
 
 export type NotificationIngestResult = {
@@ -109,7 +111,9 @@ function clean(value: string | null | undefined) {
 }
 
 // A notification without anything that looks like money can't be a
-// transaction, so it never reaches the model (and is never stored).
+// transaction, so it never reaches the model (and is never stored). The Android
+// app applies the same rule before sending (`MoneyText` in `android/core`):
+// widen both together.
 const MONEY_PATTERN = /\$\s?\d|\d[\d,]*\.\d{2}\b|\bMXN\b|\bpesos?\b|\bmonto\b|\bimporte\b/i;
 
 function looksLikeMoney(text: string) {
@@ -280,7 +284,7 @@ export async function ingestNotification(
 
     // Already recorded (e.g. by hand in the chat, or a repeat with a
     // slightly different text)?
-    const now = new Date();
+    const now = payload.postedAt ?? new Date();
     const [existing] = await db
       .select({ id: transactions.id })
       .from(transactions)
