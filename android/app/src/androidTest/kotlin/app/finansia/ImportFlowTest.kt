@@ -121,6 +121,12 @@ class ImportFlowTest {
             compose.onAllNodesWithText("Enviada").onFirst().assertIsDisplayed()
             screenshot("3-actividad")
 
+            // The test button goes through Android and back like a bank's notification.
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText("Enviar prueba"))
+            compose.onNodeWithText("Enviar prueba").performClick()
+            waitFor("the test arrives") { received.size == 2 }
+            assertEquals("Prueba de Finansia", received[1]["title"]!!.jsonPrimitive.content)
+
             compose.onNode(hasScrollAction()).performScrollToNode(hasText("Cambiar apps"))
             compose.onNodeWithText("Cambiar apps").performClick()
             compose.waitUntil(20_000) { compose.onAllNodesWithText("Apps").fetchSemanticsNodes().isNotEmpty() || compose.onAllNodesWithText("APPS").fetchSemanticsNodes().isNotEmpty() }

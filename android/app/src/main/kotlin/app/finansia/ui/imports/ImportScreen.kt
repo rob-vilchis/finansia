@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -193,8 +194,17 @@ private fun Setup(model: ImportViewModel, state: ImportState, onPickApps: () -> 
 @Composable
 private fun StatusCard(model: ImportViewModel, state: ImportState) {
     val context = LocalContext.current
+    var testNote by remember { mutableStateOf<String?>(null) }
+    fun sendTest() {
+        testNote = "Prueba enviada. En unos segundos aparece abajo, en Actividad."
+        model.sendTest()
+    }
     val askToNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) model.sendTest()
+        if (granted) {
+            sendTest()
+        } else {
+            testNote = "Para probar, permite que Finansia muestre notificaciones en la info de la app."
+        }
     }
     GlassCard {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -232,12 +242,13 @@ private fun StatusCard(model: ImportViewModel, state: ImportState) {
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                                 askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
                             } else {
-                                model.sendTest()
+                                sendTest()
                             }
                         },
                         Modifier.fillMaxWidth(),
                         ButtonKind.SECONDARY,
                     )
+                    testNote?.let { Text(it, color = Tokens.InkMuted, fontSize = 13.sp) }
                 }
             }
             if (state.pending > 0) {
@@ -258,6 +269,14 @@ private fun StatusCard(model: ImportViewModel, state: ImportState) {
 private fun TokenStep(model: ImportViewModel, state: ImportState) {
     var draft by remember { mutableStateOf("") }
     var changing by rememberSaveable { mutableStateOf(false) }
+
+    // Back to the summary once a new token is in; an error keeps the field open.
+    LaunchedEffect(state.checkingToken) {
+        if (!state.checkingToken && state.tokenError == null) {
+            changing = false
+            draft = ""
+        }
+    }
 
     Step(
         number = 1,
@@ -281,10 +300,7 @@ private fun TokenStep(model: ImportViewModel, state: ImportState) {
             state.tokenError?.let { Text(it, color = Tokens.Expense, fontSize = 13.sp) }
             GlassButton(
                 if (state.checkingToken) "Revisando…" else "Guardar token",
-                {
-                    model.saveToken(draft)
-                    changing = false
-                },
+                { model.saveToken(draft) },
                 Modifier.fillMaxWidth(),
                 enabled = draft.isNotBlank() && !state.checkingToken,
             )

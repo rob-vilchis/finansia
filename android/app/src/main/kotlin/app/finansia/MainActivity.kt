@@ -15,6 +15,9 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
+        // Clerk opens the sign-in page from the activity on screen, and only
+        // knows about activities that start after it does.
+        (application as FinansiaApp).session
         super.onCreate(savedInstanceState)
         setContent {
             FinansiaTheme { AppShell() }
