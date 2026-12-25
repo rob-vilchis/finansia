@@ -1,0 +1,90 @@
+package app.finansia.core.ledger
+
+import app.finansia.core.api.Movement
+import app.finansia.core.api.MovementType
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
+
+class LedgerTest {
+    private val mexico = ZoneId.of("America/Mexico_City")
+    private var next = 0
+
+    private fun movement(
+        date: String,
+        amount: String = "10",
+        type: MovementType = MovementType.EXPENSE,
+        category: String? = "Ocio",
+        description: String = "x",
+        source: String? = "Tarjeta",
+        target: String? = null,
+    ) = Movement(
+        id = "${next++}", description = description, amount = BigDecimal(amount), date = Instant.parse(date),
+        type = type, categoryName = category, sourceAccountName = source, targetAccountName = target,
+    )
+
+    @Test fun `an evening purchase stays on its own day`() {
+        // 7:30 PM on Dec 24 in Mexico is already Dec 25 in UTC.
+        assertEquals(LocalDate.of(2026, 12, 24), Ledger.dayOf(movement("2026-12-25T01:30:00Z"), mexico))
+    }
+
+    @Test fun `a statement row without a time keeps its printed day`() {
+        assertEquals(LocalDate.of(2026, 12, 24), Ledger.dayOf(movement("2026-12-24T00:00:00Z"), mexico))
+        assertEquals(LocalDate.of(2026, 12, 24), Ledger.dayOf(movement("2026-12-24T00:00:00.000Z"), mexico))
+    }
+
+    @Test fun `month totals count the last evening and skip transfers`() {
+        val list = listOf(
+            movement("2027-01-01T03:00:00Z", "100.10"), // Dec 31, 9 PM in Mexico
+            movement("2026-12-05T18:00:00Z", "50.05"),
+            movement("2026-12-05T18:00:00Z", "900", MovementType.INCOME, "Sueldo"),
+            movement("2026-12-05T18:00:00Z", "300", MovementType.TRANSFER, null),
+            movement("2026-11-30T18:00:00Z", "7"),
+        )
+        val december = Ledger.totals(list, YearMonth.of(2026, 12), mexico)
+        assertEquals(BigDecimal("150.15"), december.expenses)
+        assertEquals(BigDecimal("900"), december.income)
+        val history = Ledger.history(list, YearMonth.of(2026, 12), 6, mexico)
+        assertEquals(YearMonth.of(2026, 7), history.first().month)
+        assertEquals(listOf("0", "0", "0", "0", "7", "150.15"), history.map { it.expenses.toPlainString() })
+    }
+
+    @Test fun `spending is grouped, largest first, with what has no category`() {
+        val list = listOf(
+            movement("2026-12-05T18:00:00Z", "5", category = null),
+            movement("2026-12-05T18:00:00Z", "20", category = "Transporte"),
+            movement("2026-12-06T18:00:00Z", "30", category = "Restaurantes"),
+            movement("2026-12-07T18:00:00Z", "15", category = "Transporte"),
+        )
+        assertEquals(
+            listOf("Transporte" to "35", "Restaurantes" to "30", "Sin categoría" to "5"),
+            Ledger.spending(list, YearMonth.of(2026, 12), mexico).map { it.name to it.total.toPlainString() },
+        )
+    }
+
+    @Test fun `search ignores accents and filters match either account`() {
+        val list = listOf(
+            movement("2026-12-05T18:00:00Z", description = "Café El Árbol", source = "BBVA"),
+            movement("2026-12-05T18:00:00Z", type = MovementType.TRANSFER, category = null, description = "Ahorro", source = "BBVA", target = "Nu"),
+            movement("2026-12-05T18:00:00Z", description = "Uber", source = "Nu", category = "Transporte"),
+        )
+        fun found(filter: MovementFilter) = Ledger.filter(list, filter).map { it.description }
+        assertEquals(listOf("Café El Árbol"), found(MovementFilter(search = "arbol cafe")))
+        assertEquals(listOf("Ahorro", "Uber"), found(MovementFilter(account = "Nu")))
+        assertEquals(listOf("Uber"), found(MovementFilter(search = "transp", type = MovementType.EXPENSE)))
+        assertEquals(3, found(MovementFilter()).size)
+    }
+
+    @Test fun `days are newest first`() {
+        val days = Ledger.byDay(
+            listOf(movement("2026-12-05T18:00:00Z"), movement("2026-12-07T18:00:00Z"), movement("2026-12-05T20:00:00Z")),
+            mexico,
+        )
+        assertEquals(listOf(7, 5), days.map { it.first.dayOfMonth })
+        assertEquals(Instant.parse("2026-12-05T20:00:00Z"), days[1].second.first().date)
+    }
+}

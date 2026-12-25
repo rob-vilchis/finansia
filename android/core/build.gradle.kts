@@ -1,6 +1,7 @@
 // Plain Kotlin, no Android: everything here runs in ordinary unit tests.
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 java {
