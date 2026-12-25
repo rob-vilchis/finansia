@@ -4,8 +4,9 @@ on:
   push:
     paths: ["android/**", ".github/workflows/android.yml"]
 
+# Write, only to keep the latest build under refs/builds (see below).
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-${{ github.ref }}
@@ -32,6 +33,13 @@ jobs:
           name: finansia-unsigned-apk
           path: android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+      # A ref outside refs/heads: no branch to clutter the repo or start a
+      # Vercel build, and each push replaces the last one. The APK is signed
+      # elsewhere because the key can't live in a public repo.
+      - name: Keep the latest APK in the repo
+        run: ../.github/keep-build.sh refs/builds/android-apk app/build/outputs/apk/release/*.apk
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
   emulator:
     runs-on: ubuntu-latest
@@ -67,3 +75,10 @@ jobs:
             android/app/build/reports/androidTests
             android/app/build/outputs/connected_android_test_additional_output
             android/app/build/outputs/androidTest-results
+      - name: Keep the latest screenshots in the repo
+        if: always()
+        run: |
+          find app/build/outputs/connected_android_test_additional_output -name '*.png' -print0 |
+            xargs -0 -r ../.github/keep-build.sh refs/builds/android-screens
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
