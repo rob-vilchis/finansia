@@ -1,0 +1,456 @@
+[
+ {
+  "device": "mobile",
+  "name": "home",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "home",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "mobile",
+  "name": "data",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "data",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "mobile",
+  "name": "categories",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "categories",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "mobile",
+  "name": "recurring",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "recurring",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "mobile",
+  "name": "category",
+  "wide": 0,
+  "errors": [
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "NEVER IDLE [[\"http://localhost:3000/categories/Alimentaci%C3%B3n\",1],[\"http://localhost:3000/_next/static/media/7d4881bb7e1bf84d-s.p.woff2\",1],[\"http://localhost:3000/_next/static/media/f04c3881ee3d9785-s.p.woff2\",1],[\"http://localhost:3000/_next/static/css/8cf49b2e02f0923c.css\",1]]"
+  ],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "category",
+  "wide": 0,
+  "errors": [
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "NEVER IDLE [[\"http://localhost:3000/categories/Alimentaci%C3%B3n\",1],[\"http://localhost:3000/_next/static/media/7d4881bb7e1bf84d-s.p.woff2\",1],[\"http://localhost:3000/_next/static/media/f04c3881ee3d9785-s.p.woff2\",1],[\"http://localhost:3000/_next/static/css/8cf49b2e02f0923c.css\",1]]"
+  ],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "mobile",
+  "name": "landing",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "landing",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "mobile",
+  "name": "goals",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "goals",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "mobile",
+  "name": "accounts",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "accounts",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "mobile",
+  "name": "review",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "review",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "mobile",
+  "name": "category-warn",
+  "wide": 0,
+  "errors": [
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "NEVER IDLE [[\"http://localhost:3000/categories/Ocio\",1],[\"http://localhost:3000/_next/static/media/7d4881bb7e1bf84d-s.p.woff2\",1],[\"http://localhost:3000/_next/static/media/f04c3881ee3d9785-s.p.woff2\",1],[\"http://localhost:3000/_next/static/css/8cf49b2e02f0923c.css\",1]]"
+  ],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "category-warn",
+  "wide": 0,
+  "errors": [
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "NEVER IDLE [[\"http://localhost:3000/categories/Ocio\",1],[\"http://localhost:3000/_next/static/media/7d4881bb7e1bf84d-s.p.woff2\",1],[\"http://localhost:3000/_next/static/media/f04c3881ee3d9785-s.p.woff2\",1],[\"http://localhost:3000/_next/static/css/8cf49b2e02f0923c.css\",1]]"
+  ],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "mobile",
+  "name": "category-none",
+  "wide": 0,
+  "errors": [
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "NEVER IDLE [[\"http://localhost:3000/categories/Ropa\",1],[\"http://localhost:3000/_next/static/media/7d4881bb7e1bf84d-s.p.woff2\",1],[\"http://localhost:3000/_next/static/media/f04c3881ee3d9785-s.p.woff2\",1],[\"http://localhost:3000/_next/static/css/8cf49b2e02f0923c.css\",1]]"
+  ],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "category-none",
+  "wide": 0,
+  "errors": [
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "NEVER IDLE [[\"http://localhost:3000/categories/Ropa\",1],[\"http://localhost:3000/_next/static/media/7d4881bb7e1bf84d-s.p.woff2\",1],[\"http://localhost:3000/_next/static/media/f04c3881ee3d9785-s.p.woff2\",1],[\"http://localhost:3000/_next/static/css/8cf49b2e02f0923c.css\",1]]"
+  ],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "mobile",
+  "name": "telegram",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "telegram",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "mobile",
+  "name": "notificaciones",
+  "wide": 0,
+  "errors": [
+   "Error: Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+  ],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "notificaciones",
+  "wide": 0,
+  "errors": [
+   "Error: Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+  ],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "mobile",
+  "name": "analysis",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "analysis",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "mobile",
+  "name": "empty",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "empty",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "mobile",
+  "name": "home-overspent",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "home-overspent",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "mobile",
+  "name": "home-empty",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "home-empty",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "mobile",
+  "name": "dialog-new",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "dialog-new",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "mobile",
+  "name": "dialog-edit",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "dialog-edit",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "mobile",
+  "name": "dialog-upload",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "dialog-upload",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "mobile",
+  "name": "dialog-tip",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "dialog-tip",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "mobile",
+  "name": "dialog-category",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "mobile",
+  "name": "filters",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "dialog-category",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "filters",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "mobile",
+  "name": "chat",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "mobile",
+  "name": "menu",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "chat",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "mobile",
+  "name": "focus",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "menu",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "mobile",
+  "name": "toast",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "focus",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "toast",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ }
+]
