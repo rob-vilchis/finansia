@@ -33,8 +33,9 @@ import app.finansia.ui.ButtonKind
 import app.finansia.ui.FormDialog
 import app.finansia.ui.GlassButton
 import app.finansia.ui.GlassCard
-import app.finansia.ui.Pill
+import app.finansia.ui.RowLine
 import app.finansia.ui.SectionHeading
+import app.finansia.ui.StatusText
 import app.finansia.ui.Tokens
 import app.finansia.ui.longDate
 import app.finansia.ui.movements.ScreenList
@@ -107,7 +108,7 @@ fun TelegramScreen(model: BookViewModel, onBack: () -> Unit) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         when {
                             now.value.linked -> {
-                                Pill("Conectado", Tokens.Income)
+                                StatusText("Conectado", Tokens.Income)
                                 Text(
                                     listOfNotNull(
                                         now.value.telegramUsername?.let { "@$it" },
@@ -122,7 +123,7 @@ fun TelegramScreen(model: BookViewModel, onBack: () -> Unit) {
                                     "Desconectar",
                                     { unlinking = true },
                                     Modifier.fillMaxWidth(),
-                                    ButtonKind.GHOST,
+                                    ButtonKind.DANGER,
                                 )
                             }
                             pending != null -> Pending(pending, onCancel = { code = null })
@@ -147,9 +148,10 @@ fun TelegramScreen(model: BookViewModel, onBack: () -> Unit) {
         }
         item(key = "examples-title") { SectionHeading("Qué le puedes mandar", Modifier.padding(top = 10.dp)) }
         item(key = "examples") {
-            GlassCard {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    EXAMPLES.forEach { Text(it, color = Tokens.InkMuted, fontSize = 15.sp) }
+            Column {
+                EXAMPLES.forEachIndexed { index, example ->
+                    if (index > 0) RowLine()
+                    Text(example, Modifier.padding(vertical = 12.dp), color = Tokens.InkMuted)
                 }
             }
         }
@@ -183,7 +185,7 @@ fun TelegramScreen(model: BookViewModel, onBack: () -> Unit) {
 @Composable
 private fun Pending(code: TelegramCode, onCancel: () -> Unit) {
     val context = LocalContext.current
-    Pill("Esperando la conexión", Tokens.Warn)
+    StatusText("Esperando la conexión", Tokens.Warn)
     Text(
         "1. Abre el chat con @${code.botUsername} y toca «Iniciar».",
         color = Tokens.Ink,
@@ -193,13 +195,13 @@ private fun Pending(code: TelegramCode, onCancel: () -> Unit) {
     Text("2. Si el bot no te confirma, mándale este código:", color = Tokens.Ink, fontSize = 15.sp)
     Text(
         code.displayCode,
-        color = Tokens.AccentText,
+        color = Tokens.Ink,
         fontSize = 26.sp,
         fontWeight = FontWeight.SemiBold,
         letterSpacing = 2.sp,
     )
     GlassButton("Copiar código", { copy(context, code.code) }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
-    Text("El código dura 15 minutos.", color = Tokens.InkSubtle, fontSize = 13.sp)
+    Text("El código dura 15 minutos.", color = Tokens.InkSubtle, fontSize = 14.sp)
     GlassButton("Cancelar", onCancel, Modifier.fillMaxWidth(), ButtonKind.GHOST)
 }
 

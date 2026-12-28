@@ -2,7 +2,6 @@ package app.finansia.ui.movements
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -28,11 +27,10 @@ import app.finansia.ui.ButtonKind
 import app.finansia.ui.Chips
 import app.finansia.ui.DatesField
 import app.finansia.ui.GlassButton
-import app.finansia.ui.GlassCard
 import app.finansia.ui.GlassInput
 import app.finansia.ui.GlassSelect
+import app.finansia.ui.RowLine
 import app.finansia.ui.Tokens
-import app.finansia.ui.dayTitle
 import app.finansia.ui.label
 import app.finansia.ui.money
 import java.math.BigDecimal
@@ -141,26 +139,12 @@ fun MovementsScreen(
             // One item per movement: the list can be all of them.
             found.forEach { movement ->
                 item(key = movement.id) {
-                    GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 2.dp)) {
-                        MovementRow(movement, zone, onClick = { onMovement(movement) }, showDay = true)
-                    }
+                    MovementRow(movement, zone, onClick = { onMovement(movement) }, showDay = true)
                 }
             }
         }
         days.forEach { (day, movements) ->
-            item(key = "day-$day") {
-                Text(
-                    dayTitle(day, today),
-                    Modifier.padding(top = 8.dp),
-                    color = Tokens.InkSubtle,
-                    fontSize = 14.sp,
-                )
-            }
-            item(key = "list-$day") {
-                GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
-                    movements.forEach { MovementRow(it, zone, onClick = { onMovement(it) }) }
-                }
-            }
+            item(key = "day-$day") { DayMovements(day, today, movements, zone, onMovement) }
         }
     }
 }
@@ -181,7 +165,6 @@ fun ReviewScreen(model: BookViewModel, book: Book, onMovement: (Movement) -> Uni
                 Text(
                     "Se importaron con alguna duda. Confírmalos o tócalos para corregirlos.",
                     color = Tokens.InkMuted,
-                    fontSize = 15.sp,
                 )
                 error?.let { Text(it, color = Tokens.Expense, fontSize = 14.sp) }
             }
@@ -189,14 +172,14 @@ fun ReviewScreen(model: BookViewModel, book: Book, onMovement: (Movement) -> Uni
         val newestFirst = book.toReview.sortedByDescending { it.date }
         newestFirst.forEach { movement ->
             item(key = movement.id) {
-                GlassCard {
+                Column {
                     MovementRow(movement, zone, onClick = { onMovement(movement) }, showDay = true)
                     val missing = missing(movement)
                     if (missing != null) {
-                        Text(missing, color = Tokens.Warn, fontSize = 13.sp)
+                        Text(missing, color = Tokens.Warn, fontSize = 14.sp)
                     }
                     Row(
-                        Modifier.padding(top = 10.dp),
+                        Modifier.padding(top = 4.dp, bottom = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         if (missing == null) {
@@ -220,6 +203,7 @@ fun ReviewScreen(model: BookViewModel, book: Book, onMovement: (Movement) -> Uni
                             if (missing == null) ButtonKind.SECONDARY else ButtonKind.PRIMARY,
                         )
                     }
+                    RowLine()
                 }
             }
         }

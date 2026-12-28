@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -101,12 +102,13 @@ class ScreensTest {
     @Test fun showsAndChangesTheUsersMovements() {
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.onNodeWithText("Entrar").performClick()
-            waitForText("Saldo total")
-            compose.onNodeWithText("$12,430.25").assertIsDisplayed()
+            waitForHome()
             shot("5-inicio")
-            compose.onNode(hasScrollAction()).performScrollToNode(hasText("INGRESOS Y GASTOS"))
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText("Saldo total"))
+            compose.onNodeWithText("$12,430.25").assertIsDisplayed()
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText("Últimos seis meses"))
             shot("6-inicio-graficas")
-            compose.onNode(hasScrollAction()).performScrollToNode(hasText("METAS"))
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText("Metas"))
             shot("7-inicio-metas")
 
             // Search without accents, and by account.
@@ -151,7 +153,7 @@ class ScreensTest {
     @Test fun sortsMovementsByAmount() {
         session.state.value = SessionState.SignedIn("rob@example.com")
         ActivityScenario.launch(MainActivity::class.java).use {
-            waitForText("Saldo total")
+            waitForHome()
             compose.onNodeWithText("Movimientos").performClick()
             compose.onNodeWithText("Más reciente").performClick()
             compose.onNodeWithText("Menor monto").performClick()
@@ -166,7 +168,7 @@ class ScreensTest {
     @Test fun showsAndChangesCategoriesAccountsAndGoals() {
         session.state.value = SessionState.SignedIn("rob@example.com")
         ActivityScenario.launch(MainActivity::class.java).use {
-            waitForText("Saldo total")
+            waitForHome()
             compose.onNodeWithText("Categorías").performClick()
             compose.onNodeWithText("Presupuesto total").assertIsDisplayed()
             shot("13-categorias")
@@ -230,7 +232,7 @@ class ScreensTest {
     @Test fun showsRecurringTelegramStatementsAndTheAssistant() {
         session.state.value = SessionState.SignedIn("rob@example.com")
         ActivityScenario.launch(MainActivity::class.java).use {
-            waitForText("Saldo total")
+            waitForHome()
             compose.onNodeWithText("Más").performClick()
             shot("22-mas")
             compose.onNodeWithText("Recurrentes").performClick()
@@ -282,16 +284,17 @@ class ScreensTest {
             waitForText("Tienes", substring = true)
             shot("29-asistente-respuesta")
             back()
-            compose.onNodeWithText("Saldo total", ignoreCase = true).assertIsDisplayed()
+            compose.onNodeWithText("Pregúntale a tu asistente").assertIsDisplayed()
         }
     }
 
     @Test fun opensWithoutAConnection() {
         session.state.value = SessionState.SignedIn("rob@example.com")
-        ActivityScenario.launch(MainActivity::class.java).use { waitForText("Saldo total") }
+        ActivityScenario.launch(MainActivity::class.java).use { waitForHome() }
         server.close()
         ActivityScenario.launch(MainActivity::class.java).use {
             waitForText("Sin conexión", substring = true)
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText("Saldo total"))
             compose.onNodeWithText("$12,430.25").assertIsDisplayed()
             shot("11-sin-conexion")
         }
@@ -302,6 +305,10 @@ class ScreensTest {
         compose.onAllNodesWithText("Más").onLast().performClick()
         compose.onNodeWithText(entry).performScrollTo().performClick()
     }
+
+    /** The month at the top of Inicio, whatever the test data left in it. */
+    private fun waitForHome() =
+        waitUntil { compose.onAllNodesWithContentDescription("Mes anterior").fetchSemanticsNodes().isNotEmpty() }
 
     private fun back() = compose.onNodeWithContentDescription("Volver").performClick()
 

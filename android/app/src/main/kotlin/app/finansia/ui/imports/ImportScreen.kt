@@ -26,10 +26,11 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,8 +41,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,10 +60,12 @@ import app.finansia.ui.GlassButton
 import app.finansia.ui.GlassCard
 import app.finansia.ui.GlassInput
 import app.finansia.ui.IconAction
-import app.finansia.ui.Pill
+import app.finansia.ui.RowLine
 import app.finansia.ui.SectionHeading
+import app.finansia.ui.StatusText
 import app.finansia.ui.Tokens
 import app.finansia.ui.money
+import app.finansia.ui.movements.ScreenTitle
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -103,12 +106,7 @@ private fun Setup(model: ImportViewModel, state: ImportState, onPickApps: () -> 
     ) {
         item {
             IconAction(R.drawable.lucide_arrow_left, "Volver", onBack, Modifier.offset(x = (-13).dp))
-            Text(
-                "Importar notificaciones",
-                color = Tokens.Ink,
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
-            )
+            ScreenTitle("Importar notificaciones")
             Spacer(Modifier.height(8.dp))
             Text(
                 "Finansia registra tus compras con los avisos de tus apps de banco.",
@@ -135,7 +133,7 @@ private fun Setup(model: ImportViewModel, state: ImportState, onPickApps: () -> 
                 Text(
                     "Si sale «Ajuste restringido», abre la info de la app, toca ⋮ arriba a la derecha y elige «Permitir ajustes restringidos». Luego vuelve aquí.",
                     color = Tokens.InkSubtle,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                 )
                 GlassButton(
                     "Abrir info de la app",
@@ -224,7 +222,7 @@ private fun StatusCard(model: ImportViewModel, state: ImportState) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             when {
                 state.tokenRejected -> {
-                    Pill("Detenida", Tokens.Expense)
+                    StatusText("Detenida", Tokens.Expense)
                     Text(
                         "Finansia rechazó el token. Pega uno nuevo y se envía lo que está en espera.",
                         color = Tokens.InkMuted,
@@ -232,7 +230,7 @@ private fun StatusCard(model: ImportViewModel, state: ImportState) {
                     )
                 }
                 !state.ready -> {
-                    Pill("Sin configurar", Tokens.Warn)
+                    StatusText("Sin configurar", Tokens.Warn)
                     Text(
                         if (state.stepsLeft == 1) "Falta 1 paso." else "Faltan ${state.stepsLeft} pasos.",
                         color = Tokens.InkMuted,
@@ -240,7 +238,7 @@ private fun StatusCard(model: ImportViewModel, state: ImportState) {
                     )
                 }
                 else -> {
-                    Pill("Activa", Tokens.Income)
+                    StatusText("Activa", Tokens.Income)
                     Text(
                         if (state.batteryFree) {
                             "Haz una prueba. No registra ningún movimiento."
@@ -262,7 +260,7 @@ private fun StatusCard(model: ImportViewModel, state: ImportState) {
                         Modifier.fillMaxWidth(),
                         ButtonKind.SECONDARY,
                     )
-                    testNote?.let { Text(it, color = Tokens.InkMuted, fontSize = 13.sp) }
+                    testNote?.let { Text(it, color = Tokens.InkMuted, fontSize = 14.sp) }
                 }
             }
             if (state.pending > 0) {
@@ -316,7 +314,7 @@ private fun TokenStep(model: ImportViewModel, state: ImportState) {
                 Text(
                     "Crea un token nuevo, y el anterior deja de funcionar. Si prefieres, pega aquí el que ya tienes:",
                     color = Tokens.InkSubtle,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                 )
             }
             GlassInput(
@@ -325,7 +323,7 @@ private fun TokenStep(model: ImportViewModel, state: ImportState) {
                 placeholder = "fin_…",
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
             )
-            state.tokenError?.let { Text(it, color = Tokens.Expense, fontSize = 13.sp) }
+            state.tokenError?.let { Text(it, color = Tokens.Expense, fontSize = 14.sp) }
             GlassButton(
                 if (state.checkingToken) "Revisando…" else "Guardar token",
                 { model.saveToken(draft) },
@@ -346,23 +344,23 @@ private fun Step(
     hasActions: Boolean = true,
     actions: @Composable () -> Unit,
 ) {
-    GlassCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            val color = if (done) Tokens.Income else Tokens.AccentText
-            Box(
-                Modifier.size(32.dp).clip(CircleShape).background(color.copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(if (done) "✓" else "$number", color = color, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+    Column(Modifier.padding(vertical = 6.dp)) {
+        Row {
+            Box(Modifier.width(28.dp)) {
+                if (done) {
+                    Icon(painterResource(R.drawable.lucide_check), "Listo", Modifier.size(20.dp), tint = Tokens.Income)
+                } else {
+                    Text("$number", color = Tokens.Ink, fontWeight = FontWeight.Bold)
+                }
             }
-            Column(Modifier.padding(start = 14.dp)) {
-                Text(title, color = Tokens.Ink, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-                Text(detail, color = Tokens.InkMuted, fontSize = 14.sp)
+            Column {
+                Text(title, color = Tokens.Ink, fontWeight = FontWeight.SemiBold)
+                Text(detail, color = Tokens.InkMuted, fontSize = 15.sp)
             }
         }
         if (hasActions) {
             Column(
-                Modifier.padding(top = 14.dp),
+                Modifier.padding(top = 14.dp, bottom = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) { actions() }
         }
@@ -371,7 +369,7 @@ private fun Step(
 
 @Composable
 private fun ActivityRow(entry: OutboxEntry) {
-    GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
+    Column(Modifier.padding(vertical = 2.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
@@ -387,21 +385,23 @@ private fun ActivityRow(entry: OutboxEntry) {
                         entry.lastError.takeIf { entry.state != OutboxState.SENT },
                     ).joinToString(" · "),
                     color = Tokens.InkSubtle,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                 )
             }
             when (entry.state) {
-                OutboxState.SENT -> Pill("Enviada", Tokens.Income)
-                OutboxState.PENDING -> Pill("En espera", Tokens.Warn)
-                OutboxState.REFUSED -> Pill("Rechazada", Tokens.Expense)
+                OutboxState.SENT -> StatusText("Enviada", Tokens.Income)
+                OutboxState.PENDING -> StatusText("En espera", Tokens.Warn)
+                OutboxState.REFUSED -> StatusText("Rechazada", Tokens.Expense)
             }
         }
+        Spacer(Modifier.height(12.dp))
+        RowLine()
     }
 }
 
 @Composable
 private fun LogRow(event: ImportEvent) {
-    GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
+    Column(Modifier.padding(vertical = 2.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 10.dp)) {
                 val amount = event.amount?.let { money(it.abs()) }
@@ -415,17 +415,19 @@ private fun LogRow(event: ImportEvent) {
                 Text(
                     listOfNotNull(formatTime(event.receivedAt.toEpochMilli()), event.reason).joinToString(" · "),
                     color = Tokens.InkSubtle,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                 )
             }
             when (event.status) {
-                "created" -> Pill("Registrada", Tokens.Income)
-                "duplicate" -> Pill("Repetida", Tokens.InkMuted)
-                "processing" -> Pill("Leyendo", Tokens.AccentText)
-                "error" -> Pill("Error", Tokens.Expense)
-                else -> Pill("Ignorada", Tokens.InkMuted)
+                "created" -> StatusText("Registrada", Tokens.Income)
+                "duplicate" -> StatusText("Repetida", Tokens.InkMuted)
+                "processing" -> StatusText("Leyendo", Tokens.Accent)
+                "error" -> StatusText("Error", Tokens.Expense)
+                else -> StatusText("Ignorada", Tokens.InkMuted)
             }
         }
+        Spacer(Modifier.height(12.dp))
+        RowLine()
     }
 }
 

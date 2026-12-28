@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -26,15 +27,14 @@ import app.finansia.core.ledger.Ledger
 import app.finansia.data.Book
 import app.finansia.ui.BookViewModel
 import app.finansia.ui.ButtonKind
-import app.finansia.ui.ChartSpending
 import app.finansia.ui.DayField
 import app.finansia.ui.FormDialog
 import app.finansia.ui.GlassButton
-import app.finansia.ui.GlassCard
 import app.finansia.ui.GlassInput
 import app.finansia.ui.Labeled
 import app.finansia.ui.Meter
 import app.finansia.ui.MoneyInput
+import app.finansia.ui.RowLine
 import app.finansia.ui.Tokens
 import app.finansia.ui.longDate
 import app.finansia.ui.money
@@ -60,12 +60,16 @@ fun GoalsScreen(model: BookViewModel, book: Book, onBack: () -> Unit) {
         }
         book.goals.forEach { goal ->
             item(key = goal.id) {
-                GlassCard {
+                Column(Modifier.padding(top = 8.dp)) {
                     GoalProgress(goal)
-                    Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        Modifier.padding(top = 14.dp, bottom = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
                         GlassButton("Editar", { open = Open.Edit(goal) }, Modifier.weight(1f), ButtonKind.SECONDARY)
-                        GlassButton("Eliminar", { open = Open.Delete(goal) }, Modifier.weight(1f), ButtonKind.GHOST)
+                        GlassButton("Eliminar", { open = Open.Delete(goal) }, Modifier.weight(1f), ButtonKind.DANGER)
                     }
+                    RowLine()
                 }
             }
         }
@@ -145,7 +149,7 @@ private fun GoalForm(model: BookViewModel, book: Book, goal: Goal?, onClose: () 
             Text(
                 "Finansia abre una cuenta con este nombre. Lo que transfieras a ella cuenta para la meta.",
                 color = Tokens.InkSubtle,
-                fontSize = 13.sp,
+                fontSize = 14.sp,
             )
         }
     }
@@ -164,20 +168,20 @@ fun GoalProgress(goal: Goal, modifier: Modifier = Modifier) {
                 goal.name.trim(),
                 Modifier.weight(1f).padding(end = 12.dp),
                 color = Tokens.Ink,
-                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(percent(share), color = Tokens.InkMuted, fontSize = 14.sp)
+            Text(percent(share), color = Tokens.InkMuted, fontSize = 15.sp)
         }
         Spacer(Modifier.height(6.dp))
-        Meter(share, ChartSpending)
+        Meter(share, Tokens.Accent)
         Spacer(Modifier.height(4.dp))
         Text(
             "${money(goal.currentAmount)} de ${money(goal.targetAmount)}" +
                 (goal.due?.let { ", para el ${longDate(it)}" } ?: ""),
             color = Tokens.InkSubtle,
-            fontSize = 13.sp,
+            fontSize = 14.sp,
         )
     }
 }

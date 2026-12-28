@@ -1,7 +1,7 @@
 package app.finansia.ui.categories
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,17 +30,15 @@ import app.finansia.ui.ButtonKind
 import app.finansia.ui.Figure
 import app.finansia.ui.FormDialog
 import app.finansia.ui.GlassButton
-import app.finansia.ui.GlassCard
 import app.finansia.ui.GlassInput
 import app.finansia.ui.GlassSelect
 import app.finansia.ui.Labeled
 import app.finansia.ui.MoneyInput
 import app.finansia.ui.Segmented
 import app.finansia.ui.Tokens
-import app.finansia.ui.dayTitle
 import app.finansia.ui.money
+import app.finansia.ui.movements.DayMovements
 import app.finansia.ui.movements.EmptyNote
-import app.finansia.ui.movements.MovementRow
 import app.finansia.ui.movements.ScreenList
 import app.finansia.ui.shortDate
 import app.finansia.ui.typedMoney
@@ -71,19 +69,19 @@ fun CategoryScreen(
     ScreenList(
         model,
         title = category.name.trim(),
-        overline = if (category.type == MovementType.INCOME) "Ingresos" else "Gastos",
+        subtitle = if (category.type == MovementType.INCOME) "Ingresos" else "Gastos",
         onBack = onBack,
     ) {
         if (category.type == MovementType.EXPENSE) {
             item(key = "month") {
-                GlassCard {
+                Column {
                     Figure("Este mes", money(month.spent))
                     BudgetMeter(month, Modifier.padding(top = 10.dp))
                 }
             }
         }
         item(key = "figures") {
-            GlassCard {
+            Column(Modifier.padding(vertical = 8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Figure("Total", money(history.total), Modifier.weight(1f))
                     Figure("Promedio al mes", money(history.monthlyAverage), Modifier.weight(1f))
@@ -107,7 +105,7 @@ fun CategoryScreen(
                 }
                 // The server only deletes a category nothing uses; merging empties it.
                 if (history.movements.isEmpty()) {
-                    GlassButton("Eliminar", { asking = Asking.DELETE }, Modifier.weight(1f), ButtonKind.GHOST)
+                    GlassButton("Eliminar", { asking = Asking.DELETE }, Modifier.weight(1f), ButtonKind.DANGER)
                 }
             }
         }
@@ -115,19 +113,7 @@ fun CategoryScreen(
             item { EmptyNote("Sin movimientos", "Lo que registres en esta categoría sale aquí.") }
         }
         days.forEach { (day, movements) ->
-            item(key = "day-$day") {
-                Text(
-                    dayTitle(day, today),
-                    Modifier.padding(top = 8.dp),
-                    color = Tokens.InkSubtle,
-                    fontSize = 14.sp,
-                )
-            }
-            item(key = "list-$day") {
-                GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
-                    movements.forEach { MovementRow(it, zone, onClick = { onMovement(it) }) }
-                }
-            }
+            item(key = "day-$day") { DayMovements(day, today, movements, zone, onMovement) }
         }
     }
 

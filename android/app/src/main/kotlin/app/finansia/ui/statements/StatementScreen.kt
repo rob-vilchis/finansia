@@ -102,8 +102,6 @@ fun StatementScreen(model: BookViewModel, book: Book, onBack: () -> Unit) {
             Text(
                 "Finansia lee el PDF de tu banco y agrega sus movimientos. Los que ya llegaron por notificación no se repiten; los que capturaste a mano sí pueden repetirse.",
                 color = Tokens.InkMuted,
-                fontSize = 15.sp,
-                lineHeight = 21.sp,
             )
         }
         if (state !is StatementState.Idle) item(key = "state") { Progress(state) }

@@ -16,6 +16,10 @@ defaults:
   run:
     working-directory: android
 
+# Other branches keep their builds apart, so they never replace the app's.
+env:
+  KEEP: ${{ !contains(fromJSON('["main", "feat/android-app"]'), github.ref_name) && format('-{0}', github.ref_name) || '' }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -37,7 +41,7 @@ jobs:
       # Vercel build, and each push replaces the last one. The APK is signed
       # elsewhere because the key can't live in a public repo.
       - name: Keep the latest APK in the repo
-        run: ../.github/keep-build.sh refs/builds/android-apk app/build/outputs/apk/release/*.apk
+        run: ../.github/keep-build.sh "refs/builds/android-apk$KEEP" app/build/outputs/apk/release/*.apk
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
@@ -93,6 +97,6 @@ jobs:
         if: always()
         run: |
           find app/build/outputs/connected_android_test_additional_output -name '*.png' -print0 |
-            xargs -0 -r ../.github/keep-build.sh refs/builds/android-screens
+            xargs -0 -r ../.github/keep-build.sh "refs/builds/android-screens$KEEP"
         env:
           GITHUB_TOKEN: ${{ github.token }}

@@ -1,24 +1,11 @@
 package app.finansia.ui.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,36 +16,37 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.finansia.R
 import app.finansia.core.api.Goal
 import app.finansia.core.api.Movement
 import app.finansia.core.api.Tip
+import app.finansia.core.ledger.CategoryTotal
 import app.finansia.core.ledger.Ledger
 import app.finansia.core.ledger.MonthTotals
 import app.finansia.data.Book
 import app.finansia.ui.BookViewModel
-import app.finansia.ui.GlassCard
+import app.finansia.ui.EntryRow
 import app.finansia.ui.IconAction
+import app.finansia.ui.MonthRows
+import app.finansia.ui.MonthStrip
+import app.finansia.ui.RowLine
 import app.finansia.ui.SectionHeading
-import app.finansia.ui.SpendingBars
+import app.finansia.ui.SpendingList
+import app.finansia.ui.TextAction
 import app.finansia.ui.Tokens
 import app.finansia.ui.goals.GoalProgress
 import app.finansia.ui.money
-import app.finansia.ui.monthLabel
-import app.finansia.ui.monthTitle
-import app.finansia.ui.movements.MovementRow
+import app.finansia.ui.monthName
+import app.finansia.ui.movements.EmptyNote
+import app.finansia.ui.movements.MovementRows
 import app.finansia.ui.movements.ScreenList
+import app.finansia.ui.movements.ScreenTitle
 import app.finansia.ui.roundMoney
 import java.math.BigDecimal
 import java.time.YearMonth
@@ -78,235 +66,146 @@ fun HomeScreen(
 ) {
     val zone = remember { ZoneId.systemDefault() }
     val thisMonth = remember(book) { YearMonth.now(zone) }
-    val totals = remember(book) { Ledger.totals(book.all, thisMonth, zone) }
+    var back by rememberSaveable { mutableIntStateOf(0) }
+    val month = thisMonth.minusMonths(back.toLong())
+    val totals = remember(book, month) { Ledger.totals(book.all, month, zone) }
+    val spending = remember(book, month) { Ledger.spending(book.all, month, zone) }
     val history = remember(book) { Ledger.history(book.all, thisMonth, 6, zone) }
     val latest = remember(book) { book.all.sortedByDescending { it.date }.take(5) }
 
-    ScreenList(model, title = "Inicio", overline = monthTitle(thisMonth), onAdd = onAdd) {
-        item { AskBox(onAssistant) }
-        item { Balance(book, totals, onAccounts) }
-        if (book.toReview.isNotEmpty()) {
-            item { ReviewBanner(book.toReview.size, onReview) }
-        }
-        item { Spending(book, thisMonth, zone, onCategory) }
-        item { History(history) }
-        if (latest.isNotEmpty()) {
-            item {
-                GlassCard {
-                    SectionHeading("Lo más reciente")
-                    Spacer(Modifier.height(6.dp))
-                    latest.forEach { MovementRow(it, zone, showDay = true, onClick = { onMovement(it) }) }
-                }
+    ScreenList(
+        model,
+        title = monthName(month, thisMonth),
+        onAdd = onAdd,
+        header = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ScreenTitle(monthName(month, thisMonth), Modifier.weight(1f))
+                IconAction(R.drawable.lucide_chevron_left, "Mes anterior", { back++ })
+                IconAction(R.drawable.lucide_chevron_right, "Mes siguiente", { back-- }, enabled = back > 0)
             }
-        }
-        if (book.goals.isNotEmpty()) item { Goals(book.goals, onGoals) }
-        if (book.tips.isNotEmpty()) item { Tips(book.tips) }
-    }
-}
-
-/** Looks like the website's chat box, and opens the chat. */
-@Composable
-private fun AskBox(onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(Tokens.AccentSoft)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        },
     ) {
-        Icon(painterResource(R.drawable.lucide_sparkles), null, Modifier.size(18.dp), tint = Tokens.AccentText)
-        Text(
-            "Pregúntale a tu asistente",
-            Modifier.padding(start = 12.dp),
-            color = Tokens.AccentText,
-            fontSize = 15.sp,
-        )
-    }
-}
-
-@Composable
-private fun Balance(book: Book, totals: MonthTotals, onAccounts: () -> Unit) {
-    val total = book.accounts.fold(BigDecimal.ZERO) { sum, account -> sum + account.balance }
-    GlassCard(onClick = onAccounts) {
-        SectionHeading("Saldo total")
-        Text(money(total), color = Tokens.Ink, fontSize = 34.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(12.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            MonthFigure("Ingresos del mes", totals.income, Tokens.Income, Modifier.weight(1f))
-            MonthFigure("Gastos del mes", totals.expenses, Tokens.Expense, Modifier.weight(1f))
-        }
-        if (book.accounts.isNotEmpty()) {
-            Spacer(Modifier.height(14.dp))
-            HorizontalDivider(color = Tokens.EdgeSoft)
-            Spacer(Modifier.height(8.dp))
-            book.accounts.forEach { account ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                    Text(
-                        account.name,
-                        Modifier.weight(1f).padding(end = 12.dp),
-                        color = Tokens.InkMuted,
-                        fontSize = 15.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+        item(key = "month") { Month(totals, spending, isCurrent = back == 0) }
+        item(key = "entries") {
+            Column {
+                if (book.toReview.isNotEmpty()) {
+                    val count = book.toReview.size
+                    EntryRow(
+                        R.drawable.lucide_circle_alert,
+                        if (count == 1) "1 movimiento por revisar" else "$count movimientos por revisar",
+                        onReview,
                     )
-                    Text(money(account.balance), color = Tokens.Ink, fontSize = 15.sp)
+                    RowLine()
                 }
+                EntryRow(R.drawable.lucide_message_circle, "Pregúntale a tu asistente", onAssistant)
+                RowLine()
             }
         }
-    }
-}
-
-@Composable
-private fun MonthFigure(label: String, amount: BigDecimal, color: Color, modifier: Modifier) {
-    Column(modifier) {
-        Text(label, color = Tokens.InkSubtle, fontSize = 13.sp)
-        Text(money(amount), color = color, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-    }
-}
-
-@Composable
-private fun ReviewBanner(count: Int, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(16.dp)
-    Text(
-        if (count == 1) "1 movimiento por revisar" else "$count movimientos por revisar",
-        Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(Tokens.AccentSoft)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 14.dp),
-        color = Tokens.AccentText,
-        fontSize = 15.sp,
-        fontWeight = FontWeight.Medium,
-    )
-}
-
-/** Bars, not a pie: with ten categories only lengths can be compared. */
-@Composable
-private fun Spending(book: Book, thisMonth: YearMonth, zone: ZoneId, onCategory: (String) -> Unit) {
-    var back by rememberSaveable { mutableIntStateOf(0) }
-    val month = thisMonth.minusMonths(back.toLong())
-    val spending = remember(book, month) { Ledger.spending(book.all, month, zone) }
-    var showAll by rememberSaveable { mutableStateOf(false) }
-    val shown = if (showAll) spending else spending.take(6)
-
-    GlassCard {
-        SectionHeading("Gastos por categoría")
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                monthTitle(month),
-                Modifier.weight(1f),
-                color = Tokens.Ink,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Medium,
-            )
-            IconAction(R.drawable.lucide_chevron_left, "Mes anterior", { back++ })
-            IconAction(R.drawable.lucide_chevron_right, "Mes siguiente", { back-- }, enabled = back > 0)
+        item(key = "spending") { Spending(spending, onCategory) }
+        item(key = "accounts") { Accounts(book, onAccounts) }
+        item(key = "history") {
+            Section("Últimos seis meses") { MonthRows(history) }
         }
-        if (spending.isEmpty()) {
-            Text("Sin gastos este mes.", color = Tokens.InkSubtle, fontSize = 14.sp)
-        }
-        SpendingBars(shown, onCategory)
-        if (spending.size > 6) {
-            Text(
-                if (showAll) "Ver menos" else "Ver las ${spending.size}",
-                Modifier.clickable { showAll = !showAll }.padding(vertical = 10.dp),
-                color = Tokens.AccentText,
-                fontSize = 14.sp,
-            )
-        }
-    }
-}
-
-/** Six months side by side. Touching a month shows its exact figures above. */
-@Composable
-private fun History(history: List<MonthTotals>) {
-    var selected by rememberSaveable { mutableIntStateOf(history.lastIndex) }
-    val month = history[selected]
-    val top = history.maxOf { maxOf(it.income, it.expenses) }.max(BigDecimal.ONE)
-
-    GlassCard {
-        SectionHeading("Ingresos y gastos")
-        Text(monthTitle(month.month), color = Tokens.Ink, fontSize = 17.sp, fontWeight = FontWeight.Medium)
-        Spacer(Modifier.height(6.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            LegendFigure("Ingresos", month.income, ChartIncome)
-            LegendFigure("Gastos", month.expenses, ChartExpense)
-        }
-        Spacer(Modifier.height(14.dp))
-        Row(Modifier.fillMaxWidth().height(150.dp)) {
-            history.forEachIndexed { index, item ->
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(if (index == selected) Tokens.Surface else Color.Transparent)
-                        .selectable(index == selected) { selected = index }
-                        .semantics {
-                            contentDescription =
-                                "${monthTitle(item.month)}: ingresos ${roundMoney(item.income)}, gastos ${roundMoney(item.expenses)}"
-                        }
-                        .padding(top = 8.dp, bottom = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Row(
-                        Modifier.weight(1f),
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Bar(item.income, top, ChartIncome, 12.dp)
-                        Bar(item.expenses, top, ChartExpense, 12.dp)
-                    }
-                    HorizontalDivider(color = Tokens.EdgeStrong)
-                    Spacer(Modifier.height(5.dp))
-                    Text(
-                        monthLabel(item.month),
-                        color = if (index == selected) Tokens.Ink else Tokens.InkSubtle,
-                        fontSize = 12.sp,
-                    )
-                }
+        if (latest.isNotEmpty()) {
+            item(key = "latest") {
+                Section("Lo más reciente") { MovementRows(latest, zone, onMovement, showDay = true) }
             }
         }
+        if (book.goals.isNotEmpty()) item(key = "goals") { Goals(book.goals, onGoals) }
+        if (book.tips.isNotEmpty()) item(key = "tips") { Tips(book.tips) }
     }
 }
 
 @Composable
-private fun Bar(value: BigDecimal, top: BigDecimal, color: Color, width: Dp) {
-    val share = (value.toFloat() / top.toFloat()).coerceIn(0f, 1f)
-    if (share == 0f) {
-        Spacer(Modifier.width(width))
+private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.padding(top = 20.dp)) {
+        SectionHeading(title, Modifier.padding(bottom = 4.dp))
+        content()
+    }
+}
+
+/** The month in one sentence, what is left or how far over it went, and the strip that shows it. */
+@Composable
+private fun Month(totals: MonthTotals, spending: List<CategoryTotal>, isCurrent: Boolean) {
+    val left = totals.income - totals.expenses
+    if (totals.income.signum() == 0 && totals.expenses.signum() == 0) {
+        EmptyNote("Sin movimientos este mes", "Agrega uno con el botón +.")
         return
     }
-    Box(
-        Modifier
-            .width(width)
-            .fillMaxHeight(share.coerceAtLeast(0.015f))
-            .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-            .background(color),
-    )
+    val (before, figure, after) = when {
+        totals.income.signum() <= 0 -> Triple("Gastaste", totals.expenses, null)
+        left.signum() < 0 ->
+            Triple("Gastaste", left.negate(), "más de los ${roundMoney(totals.income)} que entraron")
+        else -> Triple(
+            if (isCurrent) "Te quedan" else "Te quedaron",
+            left,
+            "de los ${roundMoney(totals.income)} que entraron",
+        )
+    }
+    val color = when {
+        totals.income.signum() <= 0 -> Tokens.Ink
+        left.signum() < 0 -> Tokens.Expense
+        else -> Tokens.Accent
+    }
+    Column {
+        // One sentence for whoever listens to the screen instead of looking at it.
+        Column(Modifier.semantics(mergeDescendants = true) {}) {
+            Text(before, color = Tokens.InkMuted, fontSize = 17.sp)
+            Text(roundMoney(figure), color = color, fontSize = 40.sp, lineHeight = 46.sp, fontWeight = FontWeight.Bold)
+            after?.let { Text(it, color = Tokens.InkMuted, fontSize = 17.sp) }
+        }
+        MonthStrip(spending, totals.income, Modifier.padding(top = 16.dp))
+    }
 }
 
 @Composable
-private fun LegendFigure(label: String, amount: BigDecimal, color: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(10.dp).clip(CircleShape).background(color))
+private fun Spending(spending: List<CategoryTotal>, onCategory: (String) -> Unit) {
+    var showAll by rememberSaveable { mutableStateOf(false) }
+    Section("En qué se fue") {
+        if (spending.isEmpty()) {
+            Text("Sin gastos este mes.", Modifier.padding(vertical = 12.dp), color = Tokens.InkSubtle)
+        }
+        SpendingList(if (showAll) spending else spending.take(6), onCategory)
+        if (spending.size > 6) {
+            TextAction(if (showAll) "Ver menos" else "Ver las ${spending.size} categorías", { showAll = !showAll })
+        }
+    }
+}
+
+@Composable
+private fun Accounts(book: Book, onClick: () -> Unit) {
+    val total = book.accounts.fold(BigDecimal.ZERO) { sum, account -> sum + account.balance }
+    Column(Modifier.clickable(role = Role.Button, onClick = onClick)) {
+        Section("Saldos") {
+            book.accounts.forEach { account ->
+                Balance(account.name.trim(), account.balance)
+                RowLine()
+            }
+            Balance("Saldo total", total, bold = true)
+        }
+    }
+}
+
+@Composable
+private fun Balance(name: String, amount: BigDecimal, bold: Boolean = false) {
+    val weight = if (bold) FontWeight.Bold else FontWeight.Normal
+    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
         Text(
-            "$label ${roundMoney(amount)}",
-            Modifier.padding(start = 7.dp),
-            color = Tokens.InkMuted,
-            fontSize = 14.sp,
+            name,
+            Modifier.weight(1f).padding(end = 12.dp),
+            color = Tokens.Ink,
+            fontWeight = weight,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
+        Text(money(amount), color = Tokens.Ink, fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium)
     }
 }
 
 @Composable
 private fun Goals(goals: List<Goal>, onClick: () -> Unit) {
-    GlassCard(onClick = onClick) {
-        SectionHeading("Metas")
-        goals.forEach { GoalProgress(it, Modifier.padding(top = 12.dp)) }
+    Column(Modifier.clickable(role = Role.Button, onClick = onClick)) {
+        Section("Metas") { goals.forEach { GoalProgress(it, Modifier.padding(vertical = 10.dp)) } }
     }
 }
 
@@ -314,34 +213,23 @@ private fun Goals(goals: List<Goal>, onClick: () -> Unit) {
 private fun Tips(tips: List<Tip>) {
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     var showAll by rememberSaveable { mutableStateOf(false) }
-    GlassCard {
-        SectionHeading("Tips")
-        (if (showAll) tips else tips.take(3)).forEach { tip ->
+    Section("Tips") {
+        (if (showAll) tips else tips.take(3)).forEachIndexed { index, tip ->
+            if (index > 0) RowLine()
             Column(
                 Modifier
                     .fillMaxWidth()
                     .clickable { open = if (open == tip.id) null else tip.id }
-                    .padding(vertical = 10.dp),
+                    .padding(vertical = 13.dp),
             ) {
-                Text(tip.title, color = Tokens.Ink, fontSize = 15.sp, modifier = Modifier.widthIn(max = 600.dp))
+                Text(tip.title, color = Tokens.Ink)
                 if (open == tip.id) {
-                    Spacer(Modifier.height(6.dp))
-                    Text(tip.fullText, color = Tokens.InkMuted, fontSize = 14.sp, lineHeight = 20.sp)
+                    Text(tip.fullText, Modifier.padding(top = 6.dp), color = Tokens.InkMuted, fontSize = 15.sp)
                 }
             }
         }
         if (tips.size > 3) {
-            Text(
-                if (showAll) "Ver menos" else "Ver los ${tips.size}",
-                Modifier.clickable { showAll = !showAll }.padding(vertical = 10.dp),
-                color = Tokens.AccentText,
-                fontSize = 14.sp,
-            )
+            TextAction(if (showAll) "Ver menos" else "Ver los ${tips.size}", { showAll = !showAll })
         }
     }
 }
-
-// Darker steps of the income and expense colors, checked against this surface for
-// color-blind readers.
-private val ChartIncome = Color(0xFF2DB870)
-private val ChartExpense = Color(0xFFC93352)
