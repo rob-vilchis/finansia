@@ -1,0 +1,88 @@
+[
+ {
+  "device": "mobile",
+  "name": "home",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "home",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "mobile",
+  "name": "data",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "data",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "mobile",
+  "name": "categories",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "categories",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "mobile",
+  "name": "recurring",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "recurring",
+  "wide": 0,
+  "errors": [],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "mobile",
+  "name": "category",
+  "wide": 0,
+  "errors": [
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "NEVER IDLE [[\"http://localhost:3000/categories/Alimentaci%C3%B3n\",1],[\"http://localhost:3000/_next/static/media/22a5144ee8d83bca-s.p.woff2\",1],[\"http://localhost:3000/_next/static/media/7b0b24f36b1a6d0b-s.p.woff2\",1],[\"http://localhost:3000/_next/static/media/7d4881bb7e1bf84d-s.p.woff2\",1]]"
+  ],
+  "a11y": [],
+  "small": []
+ },
+ {
+  "device": "desktop",
+  "name": "category",
+  "wide": 0,
+  "errors": [
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "NEVER IDLE [[\"http://localhost:3000/categories/Alimentaci%C3%B3n\",1],[\"http://localhost:3000/_next/static/media/22a5144ee8d83bca-s.p.woff2\",1],[\"http://localhost:3000/_next/static/media/7b0b24f36b1a6d0b-s.p.woff2\",1],[\"http://localhost:3000/_next/static/media/7d4881bb7e1bf84d-s.p.woff2\",1]]"
+  ],
+  "a11y": [],
+  "small": []
+ }
+]
