@@ -158,7 +158,7 @@ class ScreensTest {
             compose.onNodeWithText("Más reciente").performClick()
             compose.onNodeWithText("Menor monto").performClick()
             compose.onNodeWithText("Uber al centro").assertIsDisplayed()
-            compose.onNodeWithText("Todas las fechas").performClick()
+            compose.onNodeWithText("Fechas").performClick()
             compose.onNodeWithText("Elegir fechas").performClick()
             compose.onNodeWithText("Desde").assertIsDisplayed()
             shot("12-movimientos-orden")

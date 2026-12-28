@@ -234,8 +234,7 @@ private fun BottomBar(selected: Tab, toReview: Int, onSelect: (Tab) -> Unit) {
                 ) {
                     Box(
                         Modifier
-                            .clip(CircleShape)
-                            .background(if (chosen) Tokens.SurfaceStrong else Color.Transparent)
+                            .background(if (chosen) Tokens.SurfaceStrong else Color.Transparent, CircleShape)
                             .padding(horizontal = 17.dp, vertical = 5.dp),
                     ) {
                         Icon(

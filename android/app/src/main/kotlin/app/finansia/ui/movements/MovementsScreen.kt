@@ -139,7 +139,10 @@ fun MovementsScreen(
             // One item per movement: the list can be all of them.
             found.forEach { movement ->
                 item(key = movement.id) {
-                    MovementRow(movement, zone, onClick = { onMovement(movement) }, showDay = true)
+                    Column {
+                        MovementRow(movement, zone, onClick = { onMovement(movement) }, showDay = true)
+                        RowLine()
+                    }
                 }
             }
         }

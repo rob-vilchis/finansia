@@ -152,6 +152,7 @@ fun MonthRows(history: List<MonthTotals>) {
     }
     history.asReversed().forEachIndexed { index, month ->
         val left = month.income - month.expenses
+        val empty = month.income.signum() == 0 && month.expenses.signum() == 0
         val now = index == 0
         Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -163,24 +164,30 @@ fun MonthRows(history: List<MonthTotals>) {
                 )
                 Text(
                     when {
-                        month.income.signum() == 0 && month.expenses.signum() == 0 -> "Sin movimientos"
+                        empty -> "Sin movimientos"
                         left.signum() < 0 -> "Faltaron ${roundMoney(left.negate())}"
                         now -> "Quedan ${roundMoney(left)}"
                         else -> "Sobraron ${roundMoney(left)}"
                     },
-                    color = if (left.signum() < 0) Tokens.Expense else Tokens.Ink,
-                    fontWeight = FontWeight.Medium,
+                    color = when {
+                        empty -> Tokens.InkSubtle
+                        left.signum() < 0 -> Tokens.Expense
+                        else -> Tokens.Ink
+                    },
+                    fontWeight = if (empty) FontWeight.Normal else FontWeight.Medium,
                 )
             }
-            MonthBar(month, top, if (now) Tokens.Accent else PastMonth)
-            Row {
-                Text(
-                    "Entró ${roundMoney(month.income)}",
-                    Modifier.weight(1f),
-                    color = Tokens.InkMuted,
-                    fontSize = 14.sp,
-                )
-                Text("Salió ${roundMoney(month.expenses)}", color = Tokens.InkMuted, fontSize = 14.sp)
+            if (!empty) {
+                MonthBar(month, top, if (now) Tokens.Accent else PastMonth)
+                Row {
+                    Text(
+                        "Entró ${roundMoney(month.income)}",
+                        Modifier.weight(1f),
+                        color = Tokens.InkMuted,
+                        fontSize = 14.sp,
+                    )
+                    Text("Salió ${roundMoney(month.expenses)}", color = Tokens.InkMuted, fontSize = 14.sp)
+                }
             }
         }
         if (index < history.lastIndex) RowLine()

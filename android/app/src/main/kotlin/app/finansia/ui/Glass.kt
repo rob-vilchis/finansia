@@ -304,7 +304,7 @@ fun <T> Segmented(
     }
 }
 
-/** A field that opens a list to choose from. */
+/** A field that opens a list to choose from. Until something is chosen it shows its [label]. */
 @Composable
 fun <T> GlassSelect(
     label: String,
@@ -315,7 +315,7 @@ fun <T> GlassSelect(
 ) {
     var open by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(10.dp)
-    val chosen = options.firstOrNull { it.first == selected }?.second
+    val chosen = if (selected == null) null else options.firstOrNull { it.first == selected }?.second
     Box(modifier) {
         Row(
             Modifier
