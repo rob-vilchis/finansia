@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -49,12 +50,14 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.finansia.R
 import app.finansia.imports.OutboxEntry
 import app.finansia.imports.OutboxState
 import app.finansia.ui.ButtonKind
 import app.finansia.ui.GlassButton
 import app.finansia.ui.GlassCard
 import app.finansia.ui.GlassInput
+import app.finansia.ui.IconAction
 import app.finansia.ui.Pill
 import app.finansia.ui.SectionHeading
 import app.finansia.ui.Tokens
@@ -64,7 +67,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
-fun ImportScreen(model: ImportViewModel = viewModel()) {
+fun ImportScreen(onBack: () -> Unit, model: ImportViewModel = viewModel()) {
     val state by model.state.collectAsStateWithLifecycle()
     var picking by rememberSaveable { mutableStateOf(false) }
 
@@ -78,13 +81,13 @@ fun ImportScreen(model: ImportViewModel = viewModel()) {
             BackHandler { picking = false }
             AppPicker(model, state.watched, onDone = { picking = false })
         } else if (state.loaded) {
-            Setup(model, state, onPickApps = { picking = true })
+            Setup(model, state, onPickApps = { picking = true }, onBack)
         }
     }
 }
 
 @Composable
-private fun Setup(model: ImportViewModel, state: ImportState, onPickApps: () -> Unit) {
+private fun Setup(model: ImportViewModel, state: ImportState, onPickApps: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     LazyColumn(
         Modifier.fillMaxSize().statusBarsPadding().imePadding(),
@@ -97,6 +100,7 @@ private fun Setup(model: ImportViewModel, state: ImportState, onPickApps: () -> 
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
+            IconAction(R.drawable.lucide_arrow_left, "Volver", onBack, Modifier.offset(x = (-13).dp))
             Text(
                 "Importar notificaciones",
                 color = Tokens.Ink,

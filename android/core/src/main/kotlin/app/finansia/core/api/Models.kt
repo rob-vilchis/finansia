@@ -11,6 +11,7 @@ import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.jsonPrimitive
 import java.math.BigDecimal
 import java.time.Instant
+import java.time.LocalDate
 
 /** Postgres numerics arrive as "120.50", computed ones sometimes as 120.5. Both are exact here. */
 object MoneySerializer : KSerializer<BigDecimal> {
@@ -68,6 +69,8 @@ data class Goal(
     val targetAmount: Money,
     val currentAmount: Money,
     val targetDate: String? = null,
+    /** Finansia opens an account with every goal; its balance is what the goal has saved. */
+    val accountId: String? = null,
 )
 
 @Serializable
@@ -87,4 +90,17 @@ data class MovementDraft(
     val categoryName: String?,
     val sourceAccountId: String?,
     val targetAccountId: String?,
+)
+
+/** [budget] is per month and only for expenses. */
+data class CategoryDraft(val name: String, val type: MovementType, val budget: BigDecimal?)
+
+data class GoalDraft(val name: String, val targetAmount: BigDecimal, val targetDate: LocalDate?)
+
+/** A bank statement the server reads into movements. */
+class StatementUpload(
+    val pdf: ByteArray,
+    val accountId: String,
+    val isCredit: Boolean,
+    val comments: String?,
 )

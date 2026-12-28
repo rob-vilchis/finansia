@@ -24,11 +24,16 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,7 +47,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.finansia.R
-import app.finansia.core.api.Movement
 import app.finansia.core.ledger.MovementFilter
 import app.finansia.data.Book
 import app.finansia.data.SessionState
@@ -50,23 +54,40 @@ import app.finansia.ui.BookViewModel
 import app.finansia.ui.ButtonKind
 import app.finansia.ui.GlassButton
 import app.finansia.ui.Tokens
+import app.finansia.ui.accounts.AccountsScreen
+import app.finansia.ui.analysis.AnalysisScreen
+import app.finansia.ui.categories.CategoriesScreen
+import app.finansia.ui.categories.CategoryScreen
+import app.finansia.ui.goals.GoalsScreen
 import app.finansia.ui.home.HomeScreen
 import app.finansia.ui.imports.ImportScreen
+import app.finansia.ui.more.MoreScreen
 import app.finansia.ui.movements.MovementEditor
 import app.finansia.ui.movements.MovementsScreen
 import app.finansia.ui.movements.ReviewScreen
+import app.finansia.ui.statements.StatementScreen
+import java.io.Serializable
 
 enum class Tab(val label: String, @DrawableRes val icon: Int) {
     HOME("Inicio", R.drawable.lucide_house),
     MOVEMENTS("Movimientos", R.drawable.lucide_circle_dollar_sign),
     REVIEW("Revisar", R.drawable.lucide_list_checks),
-    IMPORT("Notificaciones", R.drawable.lucide_bell_ring),
+    CATEGORIES("Categorías", R.drawable.lucide_tags),
+    MORE("Más", R.drawable.lucide_ellipsis),
 }
 
-/** What the editor is open on. */
-private sealed interface Editing {
-    data object New : Editing
-    data class Existing(val movement: Movement) : Editing
+/**
+ * What opens over the tabs. Each one goes back to whatever opened it.
+ * Serializable so the pages come back when Android restarts the app.
+ */
+private sealed interface Page : Serializable {
+    data class Editor(val movementId: String?) : Page
+    data class CategoryDetail(val id: String) : Page
+    data object Analysis : Page
+    data object Accounts : Page
+    data object Goals : Page
+    data object Statement : Page
+    data object Import : Page
 }
 
 @Composable
@@ -74,61 +95,134 @@ fun AppShell(model: BookViewModel = viewModel()) {
     val book by model.book.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     var filter by remember { mutableStateOf(MovementFilter()) }
-    var editing by remember { mutableStateOf<Editing?>(null) }
+    val pages = rememberSaveable(saver = listSaver({ it.toList() }, { it.toMutableStateList() })) {
+        mutableStateListOf<Page>()
+    }
+    // Keeps scroll positions and typed text while another page is on top.
+    val saved = rememberSaveableStateHolder()
 
     LifecycleResumeEffect(Unit) {
         model.onResume()
         onPauseOrDispose { }
     }
 
-    val open = book
-    val target = editing
-    if (open != null && target != null) {
-        BackHandler { editing = null }
-        MovementEditor(
-            model = model,
-            book = open,
-            movement = (target as? Editing.Existing)?.movement,
-            onClose = { editing = null },
-        )
-        return
+    fun open(page: Page) {
+        pages += page
     }
 
-    BackHandler(enabled = tab != Tab.HOME) { tab = Tab.HOME }
+    /** Names the page, so asking twice doesn't also close the one under it. */
+    fun close(page: Page) {
+        if (pages.lastOrNull() != page) return
+        saved.removeState(pages.lastIndex)
+        pages.removeAt(pages.lastIndex)
+    }
 
-    Column(Modifier.fillMaxSize().background(Tokens.App)) {
-        Box(Modifier.weight(1f)) {
-            when (tab) {
-                Tab.IMPORT -> ImportScreen()
-                Tab.HOME -> SignedIn(model, book, onImport = { tab = Tab.IMPORT }) {
-                    HomeScreen(
-                        model = model,
-                        book = it,
-                        onReview = { tab = Tab.REVIEW },
-                        onCategory = { name ->
-                            filter = MovementFilter(category = name)
-                            tab = Tab.MOVEMENTS
-                        },
-                        onMovement = { movement -> editing = Editing.Existing(movement) },
-                        onAdd = { editing = Editing.New },
-                    )
-                }
-                Tab.MOVEMENTS -> SignedIn(model, book, onImport = { tab = Tab.IMPORT }) {
-                    MovementsScreen(
-                        model = model,
-                        book = it,
-                        filter = filter,
-                        onFilter = { next -> filter = next },
-                        onMovement = { movement -> editing = Editing.Existing(movement) },
-                        onAdd = { editing = Editing.New },
-                    )
-                }
-                Tab.REVIEW -> SignedIn(model, book, onImport = { tab = Tab.IMPORT }) {
-                    ReviewScreen(model, it, onMovement = { movement -> editing = Editing.Existing(movement) })
+    fun showMovements(next: MovementFilter) {
+        while (pages.isNotEmpty()) close(pages.last())
+        filter = next
+        tab = Tab.MOVEMENTS
+    }
+
+    fun openCategory(name: String) {
+        book?.categories?.firstOrNull { it.name == name }?.let { open(Page.CategoryDetail(it.id)) }
+    }
+
+    BackHandler(enabled = pages.isNotEmpty() || tab != Tab.HOME) {
+        pages.lastOrNull()?.let(::close) ?: run { tab = Tab.HOME }
+    }
+
+    val page = pages.lastOrNull()
+    val data = book
+    Box(Modifier.fillMaxSize().background(Tokens.App)) {
+        if (page != null && (data != null || page is Page.Import)) {
+            val back = { close(page) }
+            saved.SaveableStateProvider(pages.lastIndex) {
+                if (page is Page.Import) {
+                    ImportScreen(onBack = back)
+                } else if (data != null) {
+                    when (page) {
+                        is Page.Editor -> {
+                            // Kept while it's open: a refresh must not pull it from under the form.
+                            val movement = remember(page) { data.all.firstOrNull { it.id == page.movementId } }
+                            if (movement != null || page.movementId == null) {
+                                MovementEditor(model, data, movement, onClose = back)
+                            } else {
+                                LaunchedEffect(page) { close(page) }
+                            }
+                        }
+                        is Page.CategoryDetail -> {
+                            val category = data.categories.firstOrNull { it.id == page.id }
+                            if (category != null) {
+                                CategoryScreen(model, data, category, { open(Page.Editor(it.id)) }, onBack = back)
+                            } else {
+                                // Merged or deleted: there is nothing left to show.
+                                LaunchedEffect(page) { close(page) }
+                            }
+                        }
+                        is Page.Analysis -> AnalysisScreen(model, data, ::openCategory, onBack = back)
+                        is Page.Accounts -> AccountsScreen(
+                            model,
+                            data,
+                            onAccount = { showMovements(MovementFilter(account = it)) },
+                            onBack = back,
+                        )
+                        is Page.Goals -> GoalsScreen(model, data, onBack = back)
+                        is Page.Statement -> StatementScreen(model, data, onBack = back)
+                        is Page.Import -> Unit
+                    }
                 }
             }
+            return@Box
         }
-        BottomBar(tab, toReview = book?.toReview?.size ?: 0, onSelect = { tab = it })
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f)) {
+                saved.SaveableStateProvider(tab) {
+                    if (tab == Tab.MORE) {
+                        MoreScreen(
+                            model,
+                            hasBook = data != null,
+                            onSignOut = {
+                                tab = Tab.HOME
+                                model.signOut()
+                            },
+                            onAnalysis = { open(Page.Analysis) },
+                            onAccounts = { open(Page.Accounts) },
+                            onGoals = { open(Page.Goals) },
+                            onStatement = { open(Page.Statement) },
+                            onImport = { open(Page.Import) },
+                        )
+                    } else {
+                        SignedIn(model, data, onImport = { open(Page.Import) }) { current ->
+                            when (tab) {
+                                Tab.HOME -> HomeScreen(
+                                    model = model,
+                                    book = current,
+                                    onReview = { tab = Tab.REVIEW },
+                                    onAccounts = { open(Page.Accounts) },
+                                    onGoals = { open(Page.Goals) },
+                                    onCategory = ::openCategory,
+                                    onMovement = { open(Page.Editor(it.id)) },
+                                    onAdd = { open(Page.Editor(null)) },
+                                )
+                                Tab.MOVEMENTS -> MovementsScreen(
+                                    model = model,
+                                    book = current,
+                                    filter = filter,
+                                    onFilter = { filter = it },
+                                    onMovement = { open(Page.Editor(it.id)) },
+                                    onAdd = { open(Page.Editor(null)) },
+                                )
+                                Tab.REVIEW -> ReviewScreen(model, current, onMovement = { open(Page.Editor(it.id)) })
+                                Tab.CATEGORIES ->
+                                    CategoriesScreen(model, current, onCategory = { open(Page.CategoryDetail(it)) })
+                                Tab.MORE -> Unit
+                            }
+                        }
+                    }
+                }
+            }
+            BottomBar(tab, toReview = data?.toReview?.size ?: 0, onSelect = { tab = it })
+        }
     }
 }
 
@@ -165,7 +259,7 @@ private fun BottomBar(selected: Tab, toReview: Int, onSelect: (Tab) -> Unit) {
                             )
                         }
                     }
-                    Text(tab.label, color = color, fontSize = 12.sp, lineHeight = 14.sp, maxLines = 1)
+                    Text(tab.label, color = color, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1)
                 }
             }
         }

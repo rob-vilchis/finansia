@@ -1,5 +1,6 @@
 package app.finansia.core.ledger
 
+import app.finansia.core.api.Category
 import app.finansia.core.api.Movement
 import app.finansia.core.api.MovementType
 import org.junit.Assert.assertEquals
@@ -72,6 +73,49 @@ class LedgerTest {
             listOf("Transporte" to "35", "Restaurantes" to "30", "Sin categoría" to "5"),
             Ledger.spending(list, YearMonth.of(2026, 12), mexico).map { it.name to it.total.toPlainString() },
         )
+    }
+
+    @Test fun `a range includes the evening of its last day`() {
+        val list = listOf(
+            movement("2026-12-01T05:59:00Z", "1"), // Nov 30, 11:59 PM
+            movement("2026-12-01T06:00:00Z", "2"), // Dec 1, midnight
+            movement("2026-12-16T05:59:00Z", "4"), // Dec 15, 11:59 PM
+            movement("2026-12-16T06:00:00Z", "8"), // Dec 16, midnight
+        )
+        val spent = Ledger.spending(list, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 15), mexico)
+        assertEquals("6", spent.single().total.toPlainString())
+    }
+
+    @Test fun `budgets warn from 75 percent and are over only past the limit`() {
+        val month = YearMonth.of(2026, 12)
+        fun state(spent: String, budget: String?) = Ledger.categoryMonths(
+            listOf(Category("c", "Ocio", MovementType.EXPENSE, budget?.let(::BigDecimal))),
+            listOf(movement("2026-12-05T18:00:00Z", spent)), month, mexico,
+        ).single().state
+        assertEquals(BudgetState.OK, state("74.99", "100"))
+        assertEquals(BudgetState.NEAR, state("75", "100"))
+        assertEquals(BudgetState.NEAR, state("100", "100.00"))
+        assertEquals(BudgetState.OVER, state("100.01", "100"))
+        assertEquals(null, state("50", null))
+        assertEquals(null, state("50", "0"))
+    }
+
+    @Test fun `a category's history averages the months that have movements`() {
+        val ocio = Category("c", "Ocio", MovementType.EXPENSE)
+        val history = Ledger.categoryHistory(
+            ocio,
+            listOf(
+                movement("2026-12-05T18:00:00Z", "100"),
+                movement("2026-10-05T18:00:00Z", "50"),
+                movement("2026-10-09T18:00:00Z", "25.01"),
+                movement("2026-12-05T18:00:00Z", "999", category = "Salud"),
+            ),
+            mexico,
+        )
+        assertEquals("175.01", history.total.toPlainString())
+        assertEquals("87.51", history.monthlyAverage.toPlainString())
+        assertEquals(listOf(12, 10, 10), history.movements.map { Ledger.dayOf(it, mexico).monthValue })
+        assertEquals("0", Ledger.categoryHistory(ocio, emptyList(), mexico).monthlyAverage.toPlainString())
     }
 
     @Test fun `search ignores accents and filters match either account`() {

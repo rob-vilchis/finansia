@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.sp
 fun GlassCard(
     modifier: Modifier = Modifier,
     padding: PaddingValues = PaddingValues(18.dp),
+    onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(16.dp)
@@ -61,6 +62,7 @@ fun GlassCard(
             .clip(shape)
             .background(Tokens.Surface)
             .border(BorderStroke(1.dp, Tokens.Edge), shape)
+            .then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick))
             .padding(padding),
         content = content,
     )

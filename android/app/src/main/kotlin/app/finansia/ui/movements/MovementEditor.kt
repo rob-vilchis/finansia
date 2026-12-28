@@ -13,13 +13,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,7 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.finansia.R
@@ -44,21 +40,22 @@ import app.finansia.core.ledger.Ledger
 import app.finansia.data.Book
 import app.finansia.ui.BookViewModel
 import app.finansia.ui.ButtonKind
+import app.finansia.ui.DayField
 import app.finansia.ui.GlassButton
 import app.finansia.ui.GlassInput
 import app.finansia.ui.GlassSelect
 import app.finansia.ui.IconAction
+import app.finansia.ui.Labeled
+import app.finansia.ui.MoneyInput
 import app.finansia.ui.Segmented
 import app.finansia.ui.Tokens
-import app.finansia.ui.longDate
 import app.finansia.ui.money
+import app.finansia.ui.typedMoney
 import kotlinx.coroutines.launch
-import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
 /** Adds a movement, or edits [movement] when there is one. */
@@ -94,9 +91,9 @@ fun MovementEditor(
     LaunchedEffect(type, amount, description, category, source, target) { error = null }
 
     fun draft(): MovementDraft? {
-        val value = amount.replace(",", "").trim().toBigDecimalOrNull()
+        val value = typedMoney(amount)
         error = when {
-            value == null || value <= BigDecimal.ZERO -> "Escribe un monto mayor que cero."
+            value == null -> "Escribe un monto mayor que cero."
             description.isBlank() -> "Escribe una descripción."
             type != MovementType.INCOME && source == null -> "Elige la cuenta de origen."
             type != MovementType.EXPENSE && target == null -> "Elige la cuenta de destino."
@@ -161,12 +158,7 @@ fun MovementEditor(
                 },
             )
             Labeled("Monto") {
-                GlassInput(
-                    amount,
-                    { typed -> if (typed.all { it.isDigit() || it == '.' || it == ',' }) amount = typed },
-                    "0.00",
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                )
+                MoneyInput(amount, { amount = it })
             }
             Labeled("Descripción") {
                 GlassInput(
@@ -249,37 +241,6 @@ fun MovementEditor(
             },
             dismissButton = { TextButton({ askDelete = false }) { Text("Cancelar", color = Tokens.InkMuted) } },
         )
-    }
-}
-
-@Composable
-private fun Labeled(label: String, field: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(label, color = Tokens.InkMuted, fontSize = 14.sp)
-        field()
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun DayField(day: LocalDate, modifier: Modifier, onChange: (LocalDate) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    GlassButton(longDate(day), { open = true }, modifier, ButtonKind.SECONDARY)
-    if (open) {
-        // The picker works in UTC days.
-        val state = rememberDatePickerState(day.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
-        DatePickerDialog(
-            onDismissRequest = { open = false },
-            confirmButton = {
-                TextButton({
-                    state.selectedDateMillis?.let {
-                        onChange(Instant.ofEpochMilli(it).atOffset(ZoneOffset.UTC).toLocalDate())
-                    }
-                    open = false
-                }) { Text("Listo") }
-            },
-            dismissButton = { TextButton({ open = false }) { Text("Cancelar") } },
-        ) { DatePicker(state) }
     }
 }
 

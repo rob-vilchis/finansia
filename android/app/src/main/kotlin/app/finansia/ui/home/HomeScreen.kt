@@ -37,7 +37,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.finansia.R
 import app.finansia.core.api.Goal
 import app.finansia.core.api.Movement
@@ -45,23 +44,20 @@ import app.finansia.core.api.Tip
 import app.finansia.core.ledger.Ledger
 import app.finansia.core.ledger.MonthTotals
 import app.finansia.data.Book
-import app.finansia.data.SessionState
 import app.finansia.ui.BookViewModel
-import app.finansia.ui.ButtonKind
-import app.finansia.ui.GlassButton
 import app.finansia.ui.GlassCard
 import app.finansia.ui.IconAction
 import app.finansia.ui.SectionHeading
+import app.finansia.ui.SpendingBars
 import app.finansia.ui.Tokens
-import app.finansia.ui.longDate
 import app.finansia.ui.money
 import app.finansia.ui.monthLabel
 import app.finansia.ui.monthTitle
+import app.finansia.ui.goals.GoalProgress
 import app.finansia.ui.movements.MovementRow
 import app.finansia.ui.movements.ScreenList
 import app.finansia.ui.roundMoney
 import java.math.BigDecimal
-import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 
@@ -70,6 +66,8 @@ fun HomeScreen(
     model: BookViewModel,
     book: Book,
     onReview: () -> Unit,
+    onAccounts: () -> Unit,
+    onGoals: () -> Unit,
     onCategory: (String) -> Unit,
     onMovement: (Movement) -> Unit,
     onAdd: () -> Unit,
@@ -81,7 +79,7 @@ fun HomeScreen(
     val latest = remember(book) { book.all.sortedByDescending { it.date }.take(5) }
 
     ScreenList(model, title = "Inicio", overline = monthTitle(thisMonth), onAdd = onAdd) {
-        item { Balance(book, totals) }
+        item { Balance(book, totals, onAccounts) }
         if (book.toReview.isNotEmpty()) {
             item { ReviewBanner(book.toReview.size, onReview) }
         }
@@ -96,33 +94,15 @@ fun HomeScreen(
                 }
             }
         }
-        if (book.goals.isNotEmpty()) item { Goals(book.goals) }
+        if (book.goals.isNotEmpty()) item { Goals(book.goals, onGoals) }
         if (book.tips.isNotEmpty()) item { Tips(book.tips.take(3)) }
-        item { SessionRow(model) }
     }
 }
 
 @Composable
-private fun SessionRow(model: BookViewModel) {
-    val session by model.sessionState.collectAsStateWithLifecycle()
-    val signedIn = session as? SessionState.SignedIn ?: return
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            signedIn.email ?: "Sesión iniciada",
-            Modifier.weight(1f).padding(end = 12.dp),
-            color = Tokens.InkSubtle,
-            fontSize = 14.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        GlassButton("Cerrar sesión", model::signOut, kind = ButtonKind.GHOST)
-    }
-}
-
-@Composable
-private fun Balance(book: Book, totals: MonthTotals) {
+private fun Balance(book: Book, totals: MonthTotals, onAccounts: () -> Unit) {
     val total = book.accounts.fold(BigDecimal.ZERO) { sum, account -> sum + account.balance }
-    GlassCard {
+    GlassCard(onClick = onAccounts) {
         SectionHeading("Saldo total")
         Text(money(total), color = Tokens.Ink, fontSize = 34.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
@@ -201,37 +181,7 @@ private fun Spending(book: Book, thisMonth: YearMonth, zone: ZoneId, onCategory:
         if (spending.isEmpty()) {
             Text("Sin gastos este mes.", color = Tokens.InkSubtle, fontSize = 14.sp)
         }
-        val largest = spending.firstOrNull()?.total ?: BigDecimal.ONE
-        shown.forEach { row ->
-            val known = row.name != Ledger.NO_CATEGORY
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = known) { onCategory(row.name) }
-                    .padding(vertical = 7.dp),
-            ) {
-                Row {
-                    Text(
-                        row.name.trim(),
-                        Modifier.weight(1f).padding(end = 12.dp),
-                        color = Tokens.InkMuted,
-                        fontSize = 14.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(money(row.total), color = Tokens.Ink, fontSize = 14.sp)
-                }
-                Spacer(Modifier.height(5.dp))
-                val share = (row.total.toFloat() / largest.toFloat()).coerceIn(0.01f, 1f)
-                Box(
-                    Modifier
-                        .fillMaxWidth(share)
-                        .height(8.dp)
-                        .clip(RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp))
-                        .background(ChartSpending),
-                )
-            }
-        }
+        SpendingBars(shown, onCategory)
         if (spending.size > 6) {
             Text(
                 if (showAll) "Ver menos" else "Ver las ${spending.size}",
@@ -326,43 +276,10 @@ private fun LegendFigure(label: String, amount: BigDecimal, color: Color) {
 }
 
 @Composable
-private fun Goals(goals: List<Goal>) {
-    GlassCard {
+private fun Goals(goals: List<Goal>, onClick: () -> Unit) {
+    GlassCard(onClick = onClick) {
         SectionHeading("Metas")
-        goals.forEach { goal ->
-            val share = if (goal.targetAmount.signum() > 0) {
-                (goal.currentAmount.toFloat() / goal.targetAmount.toFloat()).coerceIn(0f, 1f)
-            } else {
-                0f
-            }
-            Column(Modifier.padding(top = 12.dp)) {
-                Row {
-                    Text(
-                        goal.name,
-                        Modifier.weight(1f).padding(end = 12.dp),
-                        color = Tokens.Ink,
-                        fontSize = 15.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text("${(share * 100).toInt()}%", color = Tokens.InkMuted, fontSize = 14.sp)
-                }
-                Spacer(Modifier.height(6.dp))
-                Box(
-                    Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(Tokens.SurfaceStrong),
-                ) {
-                    Box(Modifier.fillMaxWidth(share).height(8.dp).clip(CircleShape).background(ChartSpending))
-                }
-                Spacer(Modifier.height(4.dp))
-                val due = goal.targetDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-                Text(
-                    "${money(goal.currentAmount)} de ${money(goal.targetAmount)}" +
-                        (due?.let { ", para el ${longDate(it)}" } ?: ""),
-                    color = Tokens.InkSubtle,
-                    fontSize = 13.sp,
-                )
-            }
-        }
+        goals.forEach { GoalProgress(it, Modifier.padding(top = 12.dp)) }
     }
 }
 
@@ -389,7 +306,6 @@ private fun Tips(tips: List<Tip>) {
 }
 
 // Darker steps of the income and expense colors, checked against this surface for
-// color-blind readers. The accent does the rest: one series needs one color.
+// color-blind readers.
 private val ChartIncome = Color(0xFF2DB870)
 private val ChartExpense = Color(0xFFC93352)
-private val ChartSpending = Color(0xFF12A5BC)

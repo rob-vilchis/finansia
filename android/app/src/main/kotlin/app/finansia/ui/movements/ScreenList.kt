@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -43,6 +44,7 @@ import app.finansia.data.SessionState
 import app.finansia.ui.BookViewModel
 import app.finansia.ui.ButtonKind
 import app.finansia.ui.GlassButton
+import app.finansia.ui.IconAction
 import app.finansia.ui.Tokens
 import app.finansia.ui.dayAndTime
 import app.finansia.ui.dayTitle
@@ -50,7 +52,7 @@ import app.finansia.ui.money
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** What the three main screens share: title, pull to refresh, the offline notice and the add button. */
+/** What every screen with the user's data shares: title, pull to refresh, the offline notice and the add button. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScreenList(
@@ -58,6 +60,8 @@ fun ScreenList(
     title: String,
     overline: String? = null,
     onAdd: (() -> Unit)? = null,
+    addLabel: String = "Agregar movimiento",
+    onBack: (() -> Unit)? = null,
     state: LazyListState = rememberLazyListState(),
     content: LazyListScope.() -> Unit,
 ) {
@@ -74,6 +78,7 @@ fun ScreenList(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item(key = "title") {
+                    onBack?.let { IconAction(R.drawable.lucide_arrow_left, "Volver", it, Modifier.offset(x = (-13).dp)) }
                     overline?.let {
                         Text(it, color = Tokens.AccentText, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                     }
@@ -108,7 +113,7 @@ fun ScreenList(
                     .clickable(role = Role.Button, onClick = onAdd),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(painterResource(R.drawable.lucide_plus), "Agregar movimiento", tint = Tokens.App)
+                Icon(painterResource(R.drawable.lucide_plus), addLabel, tint = Tokens.App)
             }
         }
     }

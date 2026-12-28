@@ -8,6 +8,7 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.roundToInt
 
 private val Mexico: Locale = Locale.forLanguageTag("es-MX")
 
@@ -33,6 +34,9 @@ fun roundMoney(amount: BigDecimal): String {
     val digits = NumberFormat.getIntegerInstance(Locale.US).format(amount.abs())
     return if (amount.signum() < 0) "−$$digits" else "$$digits"
 }
+
+/** Below one percent still shows as something. */
+fun percent(share: Float): String = if (share > 0f && share < 0.01f) "<1%" else "${(share * 100).roundToInt()}%"
 
 fun dayTitle(day: LocalDate, today: LocalDate): String = when (day) {
     today -> "Hoy"

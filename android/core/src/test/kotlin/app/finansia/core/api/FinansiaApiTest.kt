@@ -12,10 +12,12 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.math.BigDecimal
 import java.time.Instant
+import java.time.LocalDate
 
 class FinansiaApiTest {
     private val server = MockWebServer()
@@ -80,6 +82,54 @@ class FinansiaApiTest {
         val income = sent()
         assertFalse("accountId" in income)
         assertEquals(JsonNull, income["category"])
+    }
+
+    @Test fun `a category keeps its budget as a number, and income never has one`() {
+        repeat(2) { server.enqueue(MockResponse(code = 200, body = "{}")) }
+        api.updateCategory("c1", CategoryDraft("Ocio", MovementType.EXPENSE, BigDecimal("1500.50")))
+        val request = server.takeRequest()
+        assertEquals("PATCH /api/categories/c1", "${request.method} ${request.url.encodedPath}")
+        // The create route only accepts a JSON number.
+        assertEquals("""{"name":"Ocio","type":"expense","budget":1500.50}""", request.body!!.utf8())
+        api.createCategory(CategoryDraft("Sueldo", MovementType.INCOME, BigDecimal.TEN))
+        assertEquals(JsonNull, sent()["budget"])
+    }
+
+    @Test fun `merging and deleting go to the category's own address`() {
+        repeat(2) { server.enqueue(MockResponse(code = 200, body = "{}")) }
+        api.mergeCategory("c1", into = "c2")
+        val merge = server.takeRequest()
+        assertEquals("POST /api/categories/c1/merge", "${merge.method} ${merge.url.encodedPath}")
+        assertEquals("""{"targetCategoryId":"c2"}""", merge.body!!.utf8())
+        api.deleteCategory("c1")
+        val delete = server.takeRequest()
+        assertEquals("DELETE /api/categories/c1", "${delete.method} ${delete.url.encodedPath}")
+    }
+
+    @Test fun `editing a goal keeps its account, and renaming an account keeps its type`() {
+        repeat(3) { server.enqueue(MockResponse(code = 200, body = "{}")) }
+        val goal = Goal("g", "Viaje", BigDecimal("5000"), BigDecimal.ZERO, "2027-06-01", accountId = "a9")
+        api.updateGoal(goal, GoalDraft("Oaxaca", BigDecimal("6000"), LocalDate.of(2027, 7, 1)))
+        val body = sent()
+        assertEquals(listOf("g", "a9", "Oaxaca", "6000", "2027-07-01"),
+            listOf("id", "accountId", "name", "targetAmount", "targetDate").map { body[it]!!.jsonPrimitive.content })
+        api.createGoal(GoalDraft("Fondo", BigDecimal("100"), null))
+        assertEquals(setOf("name", "targetAmount"), sent().keys)
+        api.renameAccount("a1", "Nómina")
+        assertEquals(setOf("id", "name"), sent().keys)
+    }
+
+    @Test fun `a statement goes up as the website's form`() {
+        server.enqueue(MockResponse(code = 202, body = "{}"))
+        api.upload(StatementUpload("%PDF-1.7".toByteArray(), "a1", isCredit = true, comments = null))
+        val request = server.takeRequest()
+        val form = request.body!!.utf8()
+        assertTrue(request.headers["Content-Type"]!!.startsWith("multipart/form-data; boundary="))
+        assertTrue(Regex("name=\"accountType\"[\\s\\S]*?\r\n\r\ncredit\r\n").containsMatchIn(form))
+        assertTrue(Regex("name=\"file\"; filename=\"[^\"]+\\.pdf\"[\\s\\S]*?application/pdf[\\s\\S]*?%PDF-1.7").containsMatchIn(form))
+        assertFalse("comments" in form)
+        server.enqueue(MockResponse(code = 200, body = """[{"id":"s1","status":"processing"}]"""))
+        assertEquals(1, api.statementsInProgress())
     }
 
     @Test fun `tells a lost session from a missing movement`() {

@@ -9,7 +9,7 @@ import app.finansia.core.api.FinansiaApi
 import app.finansia.core.api.FinansiaApi.Feed
 import app.finansia.core.api.Goal
 import app.finansia.core.api.Movement
-import app.finansia.core.api.MovementDraft
+import app.finansia.core.api.StatementUpload
 import app.finansia.core.api.Tip
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -90,15 +90,10 @@ class BookStore(
         }
     }
 
-    /** Null when it worked, or what went wrong. */
-    suspend fun save(id: String?, draft: MovementDraft): String? =
-        change { if (id == null) api.create(draft) else api.update(id, draft) }
-
-    suspend fun delete(id: String): String? = change { api.delete(id) }
-
-    private suspend fun change(request: () -> Unit): String? {
+    /** Null when it worked, or what went wrong. Reads everything back after a change. */
+    suspend fun change(request: FinansiaApi.() -> Unit): String? {
         try {
-            withContext(Dispatchers.IO) { request() }
+            withContext(Dispatchers.IO) { api.request() }
         } catch (e: ApiException) {
             return when (e) {
                 is ApiException.Offline -> "Sin conexión. No se guardó nada."
@@ -115,6 +110,21 @@ class BookStore(
             }
         }
         return null
+    }
+
+    /** Sends a statement; the server reads it after answering. Null when it got there. */
+    suspend fun upload(statement: StatementUpload): String? = try {
+        withContext(Dispatchers.IO) { api.upload(statement) }
+        null
+    } catch (e: ApiException) {
+        if (e is ApiException.Offline) "Sin conexión. No se envió nada." else e.message
+    }
+
+    /** Null when the server can't be asked right now. */
+    suspend fun statementsInProgress(): Int? = try {
+        withContext(Dispatchers.IO) { api.statementsInProgress() }
+    } catch (e: ApiException) {
+        null
     }
 
     fun clear() {
