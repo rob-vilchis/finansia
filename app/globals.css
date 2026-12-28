@@ -246,9 +246,11 @@
   --sidebar-ring: oklch(0.551 0.027 264.364);
 }
 
-/* Radix Themes sets its own font on its root and on every portal. */
-.radix-themes {
+/* Radix Themes sets its own font and text color on its root and on every
+   portal. `body` makes this win whichever stylesheet loads last. */
+body .radix-themes {
   --default-font-family: var(--font-chivo), system-ui, sans-serif;
+  color: var(--ink);
 }
 
 @media (prefers-reduced-motion: reduce) {

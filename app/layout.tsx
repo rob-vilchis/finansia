@@ -34,7 +34,7 @@ export default function RootLayout({
         <body
           className={`${chivo.variable} ${geistMono.variable} antialiased relative`}
         >
-          <Theme appearance="dark">{children}</Theme>
+          <Theme appearance="dark" hasBackground={false}>{children}</Theme>
         </body>
       </html>
     </ClerkProvider>

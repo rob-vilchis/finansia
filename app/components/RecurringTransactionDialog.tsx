@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Dialog, VisuallyHidden } from "@radix-ui/themes";
-import { Calendar, DollarSign, FileText, Repeat, TrendingDown, TrendingUp, ArrowRightLeft, Trash2 } from "lucide-react";
+import { DollarSign, FileText, Repeat, TrendingDown, TrendingUp, ArrowRightLeft, Trash2 } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import * as z from "zod";
 import {
@@ -276,7 +276,6 @@ export default function RecurringTransactionDialog({
               <div>
                 <FieldLabel>Inicio</FieldLabel>
                 <GlassInput
-                  leadingIcon={<Calendar size={16} />}
                   type="date"
                   aria-label="Inicio"
                   {...register("startDate")}
@@ -288,7 +287,6 @@ export default function RecurringTransactionDialog({
             <div>
               <FieldLabel>Fecha de fin (opcional)</FieldLabel>
               <GlassInput
-                leadingIcon={<Calendar size={16} />}
                 type="date"
                 aria-label="Fecha de fin (opcional)"
                 {...register("endDate")}

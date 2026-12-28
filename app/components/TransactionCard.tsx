@@ -61,7 +61,7 @@ export default function TransactionCard({
     <button
       type="button"
       onClick={onClick}
-      className="w-full grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.5fr)_minmax(0,1.5fr)_auto]
+      className="w-full grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.5fr)_minmax(0,1.5fr)_8rem]
         items-center gap-x-4 gap-y-0.5 min-h-11 py-2.5 text-left
         border-b border-edge-soft hover:bg-surface transition-colors cursor-pointer"
     >
@@ -104,9 +104,9 @@ export function TransactionGroupHeading({
 }) {
   return (
     <div className="flex items-baseline justify-between gap-4 pt-5 pb-2 border-b border-edge">
-      <h3 className="font-bold">{title}</h3>
+      <h3 className="min-w-0 font-bold">{title}</h3>
       {detail && (
-        <span className="text-[15px] text-ink-subtle tabular-nums">
+        <span className="shrink-0 text-sm md:text-[15px] text-ink-subtle tabular-nums">
           {detail}
         </span>
       )}

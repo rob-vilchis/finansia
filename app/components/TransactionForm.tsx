@@ -2,8 +2,6 @@
 
 import { Controller, UseFormReturn } from "react-hook-form";
 import {
-    Calendar,
-    Clock,
     DollarSign,
     FileText,
     ArrowRightLeft,
@@ -132,7 +130,6 @@ export default function TransactionForm({
             <div className="grid grid-cols-2 gap-3">
                 <div>
                     <GlassInput
-                        leadingIcon={<Calendar size={16} />}
                         type="date"
                         aria-label="Fecha"
                         {...register("date")}
@@ -141,7 +138,6 @@ export default function TransactionForm({
                 </div>
                 <div>
                     <GlassInput
-                        leadingIcon={<Clock size={16} />}
                         type="time"
                         aria-label="Hora"
                         {...register("time")}

@@ -55,7 +55,7 @@ export default function ChatInputFloating() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           aria-label="Pregunta para tu asistente financiero"
-          placeholder="Pregúntale a tu asistente financiero…"
+          placeholder="Pregúntale a tu asistente…"
           className="focus:outline-none flex-1 min-w-0 h-full bg-transparent
             text-base md:text-[15px] text-ink placeholder:text-ink-muted"
         />

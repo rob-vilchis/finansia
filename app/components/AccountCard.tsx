@@ -27,7 +27,8 @@ export default function AccountCard({ account, onEdit }: AccountCardProps) {
 
 export function AccountsTotal({ accounts }: { accounts: Account[] }) {
   if (accounts.length < 2) return null;
-  const total = accounts.reduce((sum, a) => sum + a.balance, 0);
+  // /api/accounts sends the balance as text.
+  const total = accounts.reduce((sum, a) => sum + Number(a.balance), 0);
   return (
     <div className="flex justify-between gap-4 py-2.5 font-bold tabular-nums">
       <span>Total</span>

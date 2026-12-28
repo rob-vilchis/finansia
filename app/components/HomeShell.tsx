@@ -141,6 +141,7 @@ export default function HomeShell({
         />
         <div className="ml-auto">
           <AddButton
+            compact
             label="Agregar"
             onClick={() => setTransactionDialogOpen(true)}
           />

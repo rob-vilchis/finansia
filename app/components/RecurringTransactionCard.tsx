@@ -67,7 +67,7 @@ export default function RecurringTransactionCard({
       <button
         type="button"
         onClick={onOpen}
-        className="flex-1 min-w-0 grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.4fr)_auto]
+        className="flex-1 min-w-0 grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.4fr)_8rem]
           items-center gap-x-4 gap-y-0.5 py-3 text-left cursor-pointer"
       >
         <span className={`font-medium truncate ${isActive ? "" : "text-ink-subtle"}`}>
