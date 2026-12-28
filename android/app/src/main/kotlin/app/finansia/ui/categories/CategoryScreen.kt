@@ -143,7 +143,7 @@ fun CategoryScreen(
             destructive = true,
         ) {
             Text(
-                "Se elimina «${category.name.trim()}» y no se puede deshacer.",
+                "Se elimina «${category.name.trim()}» y no se puede deshacer. Si un recurrente la usa, cámbialo primero.",
                 color = Tokens.InkMuted,
                 fontSize = 15.sp,
             )

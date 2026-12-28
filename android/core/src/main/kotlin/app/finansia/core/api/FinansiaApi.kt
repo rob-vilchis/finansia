@@ -1,6 +1,7 @@
 package app.finansia.core.api
 
 import kotlinx.serialization.DeserializationStrategy
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
@@ -8,7 +9,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import okhttp3.HttpUrl
@@ -43,7 +43,7 @@ class FinansiaApi(
     private val http: OkHttpClient,
     private val sessionToken: () -> String?,
 ) {
-    /** The assistant can take a while between two pieces of an answer. */
+    /** For the assistant, which can think for a while, and for uploads on a slow connection. */
     private val patientHttp by lazy {
         http.newBuilder().callTimeout(0, TimeUnit.SECONDS).readTimeout(3, TimeUnit.MINUTES).build()
     }
@@ -135,7 +135,7 @@ class FinansiaApi(
             .addFormDataPart("accountType", if (statement.isCredit) "credit" else "checking")
         statement.comments?.let { form.addFormDataPart("comments", it) }
         form.addFormDataPart("file", "estado-de-cuenta.pdf", statement.pdf.toRequestBody(PDF_TYPE))
-        send("POST", "/api/upload-statement", form.build())
+        exchange("POST", "/api/upload-statement", form.build(), patientHttp) {}
     }
 
     fun statementsInProgress(): Int = parse(JsonArray.serializer(), call("GET", "/api/pending-statements", null)).size
@@ -255,10 +255,7 @@ class FinansiaApi(
     }
 
     private fun call(method: String, path: String, body: JsonObject?): String =
-        send(method, path, body?.toRequestBody())
-
-    private fun send(method: String, path: String, body: RequestBody?): String =
-        exchange(method, path, body, http) { it.body.string() }
+        exchange(method, path, body?.toRequestBody(), http) { it.body.string() }
 
     private fun <T> exchange(
         method: String,
@@ -308,8 +305,10 @@ class FinansiaApi(
         private const val MAX_STEPS = 15
         private val json = Json { ignoreUnknownKeys = true }
 
-        private inline fun <reified T : Enum<T>> nameOf(value: T): String =
-            json.encodeToJsonElement(value).jsonPrimitive.content
+        private fun nameOf(type: MovementType) = nameOf(MovementType.serializer(), type)
+        private fun nameOf(frequency: Frequency) = nameOf(Frequency.serializer(), frequency)
+        private fun <T> nameOf(serializer: KSerializer<T>, value: T): String =
+            json.encodeToJsonElement(serializer, value).jsonPrimitive.content
 
         private fun JsonObject.toRequestBody() = toString().toRequestBody(JSON_TYPE)
 
