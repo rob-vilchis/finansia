@@ -1,7 +1,7 @@
 "use client";
 
 import { useChatContext } from "../contexts/ChatContext";
-import { ArrowUp, Sparkles } from "lucide-react";
+import { ArrowUp, MessageCircle } from "lucide-react";
 import { useState, useEffect } from "react";
 
 export default function ChatInputFloating() {
@@ -38,32 +38,44 @@ export default function ChatInputFloating() {
 
   return (
     <div
-      className="fixed left-1/2 -translate-x-1/2 z-40 w-full max-w-lg px-4 transition-[bottom] duration-150 font-(family-name:--font-outfit)"
+      className="fixed inset-x-0 md:left-56 z-40 mx-auto w-full md:w-auto max-w-3xl px-4 transition-[bottom] duration-150"
       style={{ bottom: `${bottomOffset}px` }}
     >
       <form
         onSubmit={handleSubmit}
-        className="relative flex items-center h-14 bg-app-elevated/80 backdrop-blur-xl
-          border border-edge rounded-2xl
-          focus-within:border-accent-border
-          shadow-2xl shadow-black/40 transition-all duration-200"
+        className="flex items-center gap-3 h-14 pl-4 pr-2 bg-surface-strong border border-edge rounded-xl
+          focus-within:border-accent transition-colors"
       >
-        <Sparkles className="absolute left-4 w-4 h-4 text-accent/70 pointer-events-none" />
+        <MessageCircle
+          size={20}
+          aria-hidden="true"
+          className="shrink-0 text-ink-muted"
+        />
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
+          aria-label="Pregunta para tu asistente financiero"
           placeholder="Pregúntale a tu asistente financiero…"
-          className="focus:outline-none flex-1 bg-transparent py-3 pl-11 pr-14
-            text-sm text-ink/90 placeholder:text-ink-faint"
+          className="focus:outline-none flex-1 min-w-0 h-full bg-transparent
+            text-base md:text-[15px] text-ink placeholder:text-ink-muted"
         />
+        <button
+          type="button"
+          onClick={() => setIsSheetOpen(true)}
+          className="hidden md:block shrink-0 h-10 px-3 rounded-lg text-sm font-medium text-ink
+            hover:bg-edge transition-colors cursor-pointer"
+        >
+          Ver chat
+        </button>
         <button
           type="submit"
           disabled={!input.trim()}
-          className="absolute right-2 p-2 bg-accent-soft border border-accent-border
-            text-accent rounded-xl hover:bg-accent/30 hover:text-accent-fg
-            transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+          className="shrink-0 h-10 w-10 flex items-center justify-center rounded-lg
+            bg-accent text-on-accent hover:bg-accent/85
+            disabled:bg-edge disabled:text-ink-muted disabled:cursor-not-allowed
+            transition-colors cursor-pointer"
         >
-          <ArrowUp className="w-4 h-4" />
+          <ArrowUp size={18} strokeWidth={2.25} />
           <span className="sr-only">Enviar</span>
         </button>
       </form>

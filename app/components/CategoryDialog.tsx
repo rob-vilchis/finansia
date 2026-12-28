@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Dialog, VisuallyHidden } from "@radix-ui/themes";
-import { FolderPlus, DollarSign } from "lucide-react";
+import { DollarSign } from "lucide-react";
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import z from "zod";
@@ -11,6 +11,7 @@ import {
   GlassInput,
   GlassButton,
   GlassSegmented,
+  GlassSwitch,
   FieldLabel,
   FieldError,
   glassDialogContent,
@@ -95,7 +96,6 @@ export default function CategoryDialog({
           <Dialog.Title>Crear categoría</Dialog.Title>
         </VisuallyHidden>
         <GlassDialogShell
-          icon={<FolderPlus size={16} />}
           title="Crear categoría"
           subtitle="Organiza tus gastos e ingresos"
         >
@@ -135,23 +135,11 @@ export default function CategoryDialog({
                     name="budgeted"
                     control={control}
                     render={({ field }) => (
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={field.value}
-                        onClick={() => field.onChange(!field.value)}
-                        className={`relative w-10 h-6 rounded-full border transition-colors shrink-0 cursor-pointer ${field.value
-                          ? "bg-cyan-500/30 border-cyan-400/40"
-                          : "bg-white/6 border-white/10"
-                          }`}
-                      >
-                        <span
-                          className={`absolute top-0.5 w-5 h-5 rounded-full transition-transform ${field.value
-                            ? "-translate-x-0.5 bg-cyan-300"
-                            : "-translate-x-4.5 bg-white/40"
-                            }`}
-                        />
-                      </button>
+                      <GlassSwitch
+                        label="Activar presupuesto"
+                        checked={field.value}
+                        onChange={field.onChange}
+                      />
                     )}
                   />
                   <div className={`flex-1 transition-opacity ${budgeted ? "" : "opacity-40"}`}>
@@ -161,7 +149,7 @@ export default function CategoryDialog({
                       step="0.01"
                       placeholder="0.00"
                       disabled={!budgeted}
-                      className="font-mono tabular-nums"
+                      className="tabular-nums"
                       {...register("budget")}
                     />
                   </div>
@@ -169,7 +157,7 @@ export default function CategoryDialog({
               </div>
             )}
 
-            <div className="flex justify-end gap-2 pt-4 border-t border-white/8 mt-2">
+            <div className="flex justify-end gap-2 pt-3">
               <GlassButton
                 type="button"
                 variant="secondary"

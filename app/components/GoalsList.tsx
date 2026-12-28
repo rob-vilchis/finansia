@@ -3,7 +3,6 @@
 import { deleteGoal, Goal } from "@/lib/services/goals";
 import { useState } from "react";
 import { Plus, Target } from "lucide-react";
-import { AddButton } from "./AddButton";
 import { useToast } from "./GenericToast";
 import GoalCard from "./GoalCard";
 import GoalDialog from "./GoalDialog";
@@ -11,9 +10,16 @@ import NewGoalDialog from "./NewGoalDialog";
 import { GlassButton } from "./ui/glass";
 import { EmptyState } from "./ui/states";
 
-export default function GoalsList({ goals }: { goals: Goal[] }) {
+export default function GoalsList({
+  goals,
+  isCreating,
+  onCreatingChange,
+}: {
+  goals: Goal[];
+  isCreating: boolean;
+  onCreatingChange: (open: boolean) => void;
+}) {
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
-  const [goalDialogOpen, setGoalDialogOpen] = useState(false);
   const { showToast } = useToast();
 
   const handleDelete = async (id: string) => {
@@ -36,18 +42,10 @@ export default function GoalsList({ goals }: { goals: Goal[] }) {
   };
 
   return (
-    <div>
-      <div className="flex mb-8 gap-3 items-center justify-between">
-        <h1 className="text-2xl font-bold text-ink">Metas</h1>
-        <AddButton
-          onClick={() => {
-            setGoalDialogOpen(true);
-          }}
-        />
-      </div>
-      <div className="space-y-4">
+    <div className="max-w-2xl">
+      <div>
         {goals.length > 0 ? (
-          <div className="grid gap-4">
+          <div className="space-y-2">
             {goals.map((goal, i) => (
               <GoalCard key={i} goal={goal} onEdit={setEditingGoal} />
             ))}
@@ -59,8 +57,7 @@ export default function GoalsList({ goals }: { goals: Goal[] }) {
             description="Registra tus metas financieras a corto, mediano y largo plazo. Cada meta tiene una cuenta asociada."
             action={
               <GlassButton
-                onClick={() => setGoalDialogOpen(true)}
-                className="flex items-center gap-2"
+                onClick={() => onCreatingChange(true)}
               >
                 <Plus size={16} />
                 Crear meta
@@ -86,8 +83,8 @@ export default function GoalsList({ goals }: { goals: Goal[] }) {
       </div>
 
       <NewGoalDialog
-        open={goalDialogOpen}
-        onOpenChange={setGoalDialogOpen}
+        open={isCreating}
+        onOpenChange={onCreatingChange}
         onGoalAdded={() =>
           showToast({
             title: "Meta agregada con éxito",

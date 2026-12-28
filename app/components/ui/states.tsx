@@ -21,37 +21,20 @@ export function EmptyState({
   compact = false,
   className = "",
 }: EmptyStateProps) {
-  if (compact) {
-    return (
-      <div className={`text-center py-6 px-4 ${className}`}>
-        <div className="w-9 h-9 mx-auto mb-3 rounded-full bg-surface border border-edge flex items-center justify-center text-ink-subtle">
-          {icon}
-        </div>
-        <p className="text-sm font-medium text-ink-muted">{title}</p>
-        {description && (
-          <p className="text-xs text-ink-subtle mt-1 max-w-xs mx-auto">
-            {description}
-          </p>
-        )}
-        {action && <div className="mt-3 flex justify-center">{action}</div>}
-      </div>
-    );
-  }
-
   return (
     <div
-      className={`text-center py-16 px-6 border border-dashed border-edge rounded-2xl ${className}`}
+      className={`${compact ? "py-4" : "py-14 text-center flex flex-col items-center"} ${className}`}
     >
-      <div className="w-12 h-12 mx-auto mb-4 rounded-full bg-surface border border-edge flex items-center justify-center text-ink-subtle">
-        {icon}
-      </div>
-      <p className="text-base font-medium text-ink-muted mb-1">{title}</p>
+      {!compact && <div className="mb-3 text-ink-faint">{icon}</div>}
+      <p className={`font-semibold text-ink ${compact ? "" : "text-lg"}`}>
+        {title}
+      </p>
       {description && (
-        <p className="text-sm text-ink-subtle max-w-sm mx-auto">
+        <p className="text-[15px] text-ink-subtle mt-1 max-w-sm text-pretty">
           {description}
         </p>
       )}
-      {action && <div className="mt-5 flex justify-center">{action}</div>}
+      {action && <div className={compact ? "mt-3" : "mt-5"}>{action}</div>}
     </div>
   );
 }
@@ -74,17 +57,14 @@ export function ErrorState({
   if (compact) {
     return (
       <div
-        className={`flex items-center gap-3 bg-surface backdrop-blur-md border border-expense-border rounded-xl px-4 py-3 ${className}`}
+        role="alert"
+        className={`flex flex-wrap items-center gap-3 py-2 ${className}`}
       >
-        <AlertTriangle size={16} className="text-expense shrink-0" />
-        <p className="text-sm text-ink-muted flex-1">{message}</p>
+        <AlertTriangle size={18} className="text-expense shrink-0" />
+        <p className="text-[15px] text-ink-muted flex-1 min-w-40">{message}</p>
         {onRetry && (
-          <GlassButton
-            variant="secondary"
-            onClick={onRetry}
-            className="px-3! py-1.5! text-xs! shrink-0 flex items-center gap-1.5"
-          >
-            <RotateCw size={12} />
+          <GlassButton variant="secondary" onClick={onRetry}>
+            <RotateCw size={15} />
             Reintentar
           </GlassButton>
         )}
@@ -94,24 +74,19 @@ export function ErrorState({
 
   return (
     <div
-      className={`text-center py-10 px-6 bg-surface backdrop-blur-md border border-expense-border rounded-2xl ${className}`}
+      role="alert"
+      className={`py-14 flex flex-col items-center text-center ${className}`}
     >
-      <div className="w-12 h-12 mx-auto mb-4 rounded-full bg-expense-soft border border-expense-border flex items-center justify-center text-expense">
-        <AlertTriangle size={22} />
-      </div>
-      <p className="text-base font-medium text-ink-muted mb-1">{title}</p>
-      <p className="text-sm text-ink-subtle max-w-sm mx-auto">{message}</p>
+      <AlertTriangle size={24} className="text-expense mb-3" />
+      <p className="text-lg font-semibold text-ink">{title}</p>
+      <p className="text-[15px] text-ink-subtle mt-1 max-w-sm text-pretty">
+        {message}
+      </p>
       {onRetry && (
-        <div className="mt-4 flex justify-center">
-          <GlassButton
-            variant="secondary"
-            onClick={onRetry}
-            className="flex items-center gap-2"
-          >
-            <RotateCw size={14} />
-            Reintentar
-          </GlassButton>
-        </div>
+        <GlassButton variant="secondary" onClick={onRetry} className="mt-5">
+          <RotateCw size={15} />
+          Reintentar
+        </GlassButton>
       )}
     </div>
   );

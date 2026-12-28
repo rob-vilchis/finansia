@@ -1,7 +1,7 @@
 "use client";
 
 import { Dialog, VisuallyHidden } from "@radix-ui/themes";
-import { Wallet, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -92,11 +92,10 @@ export default function AccountDialog({
 
         {showDeleteConfirm ? (
           <GlassDialogShell
-            icon={<Trash2 size={16} />}
             title="Eliminar cuenta"
             subtitle="Esta acción no se puede deshacer"
           >
-            <p className="text-sm text-white/70 mb-6">
+            <p className="text-ink-muted mb-6">
               ¿Estás seguro de que quieres eliminar esta cuenta?
             </p>
             <div className="flex justify-end gap-2">
@@ -113,7 +112,6 @@ export default function AccountDialog({
           </GlassDialogShell>
         ) : (
           <GlassDialogShell
-            icon={<Wallet size={16} />}
             title="Editar cuenta"
             subtitle="Actualiza el nombre o tipo"
           >
@@ -133,7 +131,7 @@ export default function AccountDialog({
                 <FieldError message={errors.type?.message} />
               </div>
 
-              <div className="flex justify-between items-center pt-4 border-t border-white/8 mt-2">
+              <div className="flex justify-between items-center pt-3">
                 <GlassButton
                   type="button"
                   variant="danger"

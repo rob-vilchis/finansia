@@ -1,6 +1,14 @@
 "use client";
 
-import TransactionCard from "@/app/components/TransactionCard";
+import TransactionCard, {
+  TransactionGroupHeading,
+} from "@/app/components/TransactionCard";
+import {
+  Skeleton,
+  TransactionListSkeleton,
+} from "@/app/components/LoadingSkeleton";
+import { CategorySwatch } from "@/app/components/SpendingList";
+import { formatMXN } from "@/lib/format";
 import TransactionDialog from "@/app/components/TransactionDialog";
 import { useToast } from "@/app/components/GenericToast";
 import { EmptyState, ErrorState } from "@/app/components/ui/states";
@@ -9,6 +17,9 @@ import {
   GlassInput,
   GlassSelect,
   GlassDialogShell,
+  GlassSwitch,
+  Meter,
+  SectionHeading,
   glassDialogContent,
   FieldLabel,
   FieldError,
@@ -22,8 +33,6 @@ import {
   Pencil,
   ReceiptText,
   Trash2,
-  FolderPen,
-  Wallet,
   Plus,
   DollarSign,
   Merge,
@@ -50,14 +59,6 @@ interface CategoryData {
     averageAmount: number;
     lastTransactionDate: string | null;
   };
-}
-
-function formatMXN(amount: number, withCents = false) {
-  return new Intl.NumberFormat("es-MX", {
-    style: "currency",
-    currency: "MXN",
-    maximumFractionDigits: withCents ? 2 : 0,
-  }).format(amount);
 }
 
 const editSchema = z.object({
@@ -370,112 +371,48 @@ export default function CategoryPage(props: {
     }
   };
 
-  const typeChipClass = (type: string) => {
-    switch (type) {
-      case "expense":
-        return "bg-expense-soft border-expense-border text-expense";
-      case "income":
-        return "bg-income-soft border-income-border text-income";
-      default:
-        return "bg-transfer-soft border-transfer-border text-transfer";
-    }
-  };
-
-  if (isLoading) {
+  if (isLoading && !categoryData) {
     return (
-      <div className="min-h-screen bg-app font-(family-name:--font-outfit) w-full px-5 md:px-10 py-8">
-        <div className="w-full max-w-4xl mx-auto">
-          {/* Back Button Skeleton */}
-          <div className="mb-6">
-            <div className="w-32 h-6 bg-surface rounded animate-pulse"></div>
-          </div>
-
-          {/* Category Header Skeleton */}
-          <div className="rounded-xl border border-edge bg-surface backdrop-blur-md p-5 mb-6">
-            <div className="flex justify-between items-start">
-              <div>
-                <div className="flex gap-2 items-center mb-3">
-                  <div className="w-48 h-9 bg-surface-strong rounded animate-pulse"></div>
-                  <div className="w-8 h-8 bg-surface-strong rounded animate-pulse"></div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="w-20 h-6 bg-surface-strong rounded-full animate-pulse"></div>
-                  <div className="w-32 h-6 bg-surface-strong rounded animate-pulse"></div>
-                </div>
-              </div>
-              <div className="w-24 h-9 bg-surface-strong rounded-lg animate-pulse"></div>
-            </div>
-
-            <div className="mt-5 pt-5 border-t border-edge-soft">
-              <div className="grid grid-cols-3 gap-3">
-                {[1, 2, 3].map((i) => (
-                  <div
-                    key={i}
-                    className="h-16 bg-surface-strong rounded-lg animate-pulse"
-                  ></div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Transactions List Skeleton */}
-          <div className="space-y-3">
-            <div className="w-32 h-7 bg-surface rounded animate-pulse"></div>
-            <div className="w-40 h-5 bg-surface rounded animate-pulse"></div>
-            <div className="space-y-2">
-              {[1, 2, 3, 4, 5, 6, 7].map((i) => (
-                <div
-                  key={i}
-                  className="w-full h-14 bg-surface rounded-xl animate-pulse"
-                ></div>
-              ))}
-            </div>
-          </div>
-        </div>
+      <div role="status" aria-label="Cargando" className="w-full max-w-4xl mx-auto px-5 md:px-10 pt-6 md:pt-9 pb-32 min-h-screen">
+        <Skeleton width="w-56 max-w-full" height="h-8" className="mt-12" />
+        <Skeleton height="h-2.5" className="mt-8" />
+        <TransactionListSkeleton />
       </div>
     );
   }
 
+  const backLink = (
+    <Link
+      href="/categories"
+      className="inline-flex items-center gap-2 min-h-11 text-[15px] font-medium text-ink-muted hover:text-ink transition-colors"
+    >
+      <ArrowLeft size={18} />
+      Volver a Categorías
+    </Link>
+  );
+
   if (error) {
     return (
-      <div className="min-h-screen bg-app font-(family-name:--font-outfit) w-full px-5 md:px-10 py-8">
-        <div className="w-full max-w-4xl mx-auto">
-          <Link
-            href="/categories"
-            className="inline-flex items-center gap-2 text-sm font-medium text-ink-subtle hover:text-ink mb-6 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Volver a Categorías
-          </Link>
-          <ErrorState
-            title="No se pudo cargar la categoría"
-            message="Revisa tu conexión e intenta de nuevo."
-            onRetry={fetchCategoryData}
-          />
-        </div>
+      <div className="w-full max-w-4xl mx-auto px-5 md:px-10 pt-6 md:pt-9 pb-32 min-h-screen">
+        {backLink}
+        <ErrorState
+          title="No se pudo cargar la categoría"
+          message="Revisa tu conexión e intenta de nuevo."
+          onRetry={fetchCategoryData}
+        />
       </div>
     );
   }
 
   if (notFound || !categoryData) {
     return (
-      <div className="min-h-screen bg-app font-(family-name:--font-outfit) w-full px-5 md:px-10 py-8">
-        <div className="w-full max-w-4xl mx-auto">
-          <EmptyState
-            icon={<FolderX size={24} />}
-            title="Categoría no encontrada"
-            description="Esta categoría no existe o fue eliminada."
-            action={
-              <Link
-                href="/categories"
-                className="px-4 py-2 rounded-lg text-sm font-medium transition-all bg-surface border border-edge text-ink-muted hover:bg-surface-strong hover:text-ink hover:border-edge-strong inline-flex items-center gap-2"
-              >
-                <ArrowLeft size={14} />
-                Volver a categorías
-              </Link>
-            }
-          />
-        </div>
+      <div className="w-full max-w-4xl mx-auto px-5 md:px-10 pt-6 md:pt-9 pb-32 min-h-screen">
+        {backLink}
+        <EmptyState
+          icon={<FolderX size={24} />}
+          title="Categoría no encontrada"
+          description="Esta categoría no existe o fue eliminada."
+        />
       </div>
     );
   }
@@ -519,265 +456,162 @@ export default function CategoryPage(props: {
   }, 0);
 
   const rawPct = hasBudget ? (monthlySpent / budget!) * 100 : 0;
-  const clampedPct = Math.min(rawPct, 100);
-  const budgetStatus = rawPct >= 100 ? "over" : rawPct >= 75 ? "warning" : "ok";
-  const budgetAccent = {
-    over: {
-      bar: "bg-expense",
-      text: "text-expense",
-      glow: "shadow-rose-500/10",
-    },
-    warning: { bar: "bg-warn", text: "text-warn", glow: "shadow-amber-500/10" },
-    ok: {
-      bar: "bg-income",
-      text: "text-income",
-      glow: "shadow-emerald-500/10",
-    },
-  }[budgetStatus];
+  const tone = rawPct > 100 ? "over" : rawPct >= 75 ? "warn" : "accent";
   const remaining = hasBudget ? budget! - monthlySpent : 0;
 
-  const totalColor = isExpense
-    ? "text-expense"
-    : category.type === "income"
-      ? "text-income"
-      : "text-ink";
+  const stats = [
+    { label: "Total", value: formatMXN(summary.totalAmount) },
+    { label: "Promedio", value: formatMXN(summary.averageAmount, true) },
+    {
+      label: "Última",
+      value: summary.lastTransactionDate
+        ? new Date(summary.lastTransactionDate).toLocaleDateString("es-MX", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          })
+        : "Ninguna",
+    },
+  ];
 
   return (
-    <div className="min-h-screen bg-app font-(family-name:--font-outfit) w-full px-5 md:px-10 pt-8 pb-16">
-      <div className="w-full max-w-4xl mx-auto animate-fadeIn">
-        {/* Back Button */}
-        <Link
-          href="/categories"
-          className="inline-flex items-center gap-2 text-sm font-medium text-ink-subtle hover:text-ink mb-6 transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Volver a Categorías
-        </Link>
+    <div className="w-full max-w-4xl mx-auto px-5 md:px-10 pt-6 md:pt-9 pb-32 min-h-screen">
+      {backLink}
 
-        {/* Category Header Card */}
-        <div
-          className={`rounded-xl border border-edge bg-surface backdrop-blur-md p-5 mb-6 shadow-lg shadow-black/10 ${
-            hasBudget ? budgetAccent.glow : ""
-          }`}
-        >
-          <div className="flex justify-between items-start gap-3">
-            <div className="min-w-0">
-              <div className="flex gap-1.5 items-center mb-2">
-                <h1 className="text-2xl sm:text-3xl font-bold text-ink truncate">
-                  {category.name}
-                </h1>
-                <button
-                  onClick={handleRename}
-                  aria-label="Editar nombre"
-                  className="shrink-0 p-2 text-ink-subtle hover:text-ink hover:bg-surface rounded-lg transition-colors cursor-pointer"
-                >
-                  <Pencil className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="flex items-center gap-3 flex-wrap">
-                <span
-                  className={`px-3 py-1 rounded-full text-xs font-medium border ${typeChipClass(
-                    category.type,
-                  )}`}
-                >
-                  {getTypeLabel(category.type)}
-                </span>
-                <span className="text-sm text-ink-muted">
-                  {summary.transactionCount}{" "}
-                  {summary.transactionCount === 1
-                    ? "transacción"
-                    : "transacciones"}
-                </span>
-              </div>
-            </div>
-
-            {/* Action Buttons */}
-            <div className="flex items-center gap-2 shrink-0">
-              <GlassButton
-                variant="secondary"
-                onClick={handleMerge}
-                className="flex items-center gap-2"
-              >
-                <Merge className="w-4 h-4" />
-                <span className="hidden sm:inline">Fusionar</span>
-              </GlassButton>
-              <GlassButton
-                variant="danger"
-                onClick={handleDelete}
-                className="flex items-center gap-2"
-              >
-                <Trash2 className="w-4 h-4" />
-                <span className="hidden sm:inline">Eliminar</span>
-              </GlassButton>
-            </div>
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 mt-1">
+        <div className="min-w-0">
+          <div className="flex items-center gap-3">
+            <CategorySwatch name={category.name} />
+            <h1 className="min-w-0 truncate text-[1.75rem] md:text-[2rem] font-bold tracking-[-0.02em] leading-tight">
+              {category.name}
+            </h1>
+            <button
+              onClick={handleRename}
+              aria-label="Editar nombre"
+              className="shrink-0 w-11 h-11 flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface rounded-lg transition-colors cursor-pointer"
+            >
+              <Pencil size={18} />
+            </button>
           </div>
+          <p className="text-ink-muted">
+            {getTypeLabel(category.type)}, {summary.transactionCount}{" "}
+            {summary.transactionCount === 1 ? "transacción" : "transacciones"}
+          </p>
+        </div>
+        <div className="flex items-center gap-2.5">
+          <GlassButton variant="secondary" onClick={handleMerge}>
+            <Merge size={18} />
+            Fusionar
+          </GlassButton>
+          <GlassButton variant="danger" onClick={handleDelete}>
+            <Trash2 size={18} />
+            Eliminar
+          </GlassButton>
+        </div>
+      </header>
 
-          {/* Budget hero — only for expense categories with a budget */}
-          {hasBudget && (
-            <div className="mt-5 pt-5 border-t border-edge-soft">
-              <div className="flex items-center justify-between gap-2 mb-3">
-                <div className="flex items-center gap-1.5">
-                  <Wallet className="w-3.5 h-3.5 text-ink-subtle" />
-                  <p className="text-[12px] font-medium text-ink-subtle uppercase tracking-wider">
-                    Presupuesto mensual
-                  </p>
-                </div>
-                <button
-                  onClick={handleEditBudget}
-                  aria-label="Editar presupuesto"
-                  className="shrink-0 p-1.5 text-ink-subtle hover:text-ink hover:bg-surface rounded-lg transition-colors cursor-pointer"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                </button>
-              </div>
-              <div className="flex items-end justify-between gap-2 mb-2">
-                <div>
-                  <p className="text-[11px] font-medium text-ink-subtle uppercase tracking-wider mb-1">
-                    Gastado este mes
-                  </p>
-                  <p className="font-mono text-2xl sm:text-3xl font-bold tabular-nums text-ink">
-                    {formatMXN(monthlySpent)}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <span
-                    className={`font-mono text-2xl font-semibold tabular-nums ${budgetAccent.text}`}
-                  >
-                    {Math.round(rawPct)}%
-                  </span>
-                  <p className="text-xs text-ink-faint mt-0.5">
-                    de {formatMXN(budget!)}
-                  </p>
-                </div>
-              </div>
+      {hasBudget && (
+        <section aria-label="Presupuesto mensual" className="mt-8 tabular-nums">
+          <div className="flex items-end justify-between gap-4 mb-3">
+            <p className="text-lg sm:text-[1.375rem] text-ink-muted">
+              {remaining >= 0 ? "Te quedan" : "Te pasaste por"}{" "}
+              <strong
+                className={`text-3xl font-bold tracking-[-0.02em] ${
+                  tone === "over"
+                    ? "text-expense"
+                    : tone === "warn"
+                      ? "text-warn"
+                      : "text-accent"
+                }`}
+              >
+                {formatMXN(Math.abs(remaining))}
+              </strong>{" "}
+              {remaining >= 0 ? "de" : "de los"} {formatMXN(budget!)} este mes
+            </p>
+            <GlassButton
+              variant="ghost"
+              onClick={handleEditBudget}
+              aria-label="Editar presupuesto"
+              className="-mr-4"
+            >
+              Editar
+            </GlassButton>
+          </div>
+          <Meter
+            value={monthlySpent}
+            max={budget!}
+            tone={tone}
+            label="Presupuesto usado este mes"
+          />
+          <p className="mt-2 text-[15px] text-ink-subtle">
+            Gastado este mes: {formatMXN(monthlySpent)}, {Math.round(rawPct)}%
+          </p>
+        </section>
+      )}
 
-              <div className="h-2 w-full bg-surface-strong rounded-full overflow-hidden">
-                <div
-                  className={`h-full rounded-full transition-all duration-700 ease-out ${budgetAccent.bar}`}
-                  style={{ width: `${clampedPct}%` }}
+      {isExpense && !hasBudget && (
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-ink-muted">Sin presupuesto mensual</p>
+          <GlassButton variant="secondary" onClick={handleEditBudget}>
+            <Plus size={18} />
+            Definir presupuesto
+          </GlassButton>
+        </div>
+      )}
+
+      <dl className="mt-8 flex flex-wrap gap-x-12 gap-y-4 tabular-nums">
+        {stats.map((stat) => (
+          <div key={stat.label}>
+            <dt className="text-sm text-ink-subtle">{stat.label}</dt>
+            <dd className="text-lg font-semibold">{stat.value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <section className="mt-10">
+        <SectionHeading>Transacciones</SectionHeading>
+        {categoryData.transactions.length > 0 ? (
+          Object.entries(
+            groupTransactionsByMonth(categoryData.transactions),
+          ).map(([month, monthTransactions]) => (
+            <div key={month}>
+              <TransactionGroupHeading
+                title={month}
+                detail={formatMXN(
+                  monthTransactions.reduce(
+                    (sum, transaction) => sum + Number(transaction.amount),
+                    0,
+                  ),
+                )}
+              />
+              {monthTransactions.map((transaction) => (
+                <TransactionCard
+                  key={transaction.id}
+                  description={transaction.description}
+                  date={transaction.date}
+                  amount={transaction.amount}
+                  showCategory={false}
+                  showDate
+                  categoryName={transaction.categoryName}
+                  type={transaction.type}
+                  sourceAccountName={transaction.sourceAccountName}
+                  targetAccountName={transaction.targetAccountName}
+                  onClick={() => {
+                    setSelectedTransaction(transaction);
+                    setTransactionDialogOpen(true);
+                  }}
                 />
-              </div>
-
-              <p className={`text-xs mt-2 font-medium ${budgetAccent.text}`}>
-                {remaining >= 0
-                  ? `Te quedan ${formatMXN(remaining)}`
-                  : `Excedido por ${formatMXN(Math.abs(remaining))}`}
-              </p>
+              ))}
             </div>
-          )}
-
-          {/* No-budget CTA — expense categories without a budget */}
-          {isExpense && !hasBudget && (
-            <div className="mt-5 pt-5 border-t border-edge-soft flex items-center justify-between gap-3 flex-wrap">
-              <div className="flex items-center gap-2 min-w-0">
-                <Wallet className="w-4 h-4 text-ink-subtle shrink-0" />
-                <p className="text-sm text-ink-muted">
-                  Sin presupuesto mensual
-                </p>
-              </div>
-              <GlassButton
-                variant="secondary"
-                onClick={handleEditBudget}
-                className="flex items-center gap-2 shrink-0"
-              >
-                <Plus className="w-4 h-4" />
-                Definir presupuesto
-              </GlassButton>
-            </div>
-          )}
-
-          {/* Secondary stats */}
-          <div className="mt-5 pt-5 border-t border-edge-soft grid grid-cols-3 gap-3">
-            <div className="rounded-lg bg-surface border border-edge-soft px-3 py-2.5">
-              <p className="text-[11px] text-ink-subtle mb-1">Monto total</p>
-              <p
-                className={`font-mono text-base sm:text-lg font-bold tabular-nums ${totalColor}`}
-              >
-                {formatMXN(summary.totalAmount)}
-              </p>
-            </div>
-            <div className="rounded-lg bg-surface border border-edge-soft px-3 py-2.5">
-              <p className="text-[11px] text-ink-subtle mb-1">Promedio</p>
-              <p className="font-mono text-base sm:text-lg font-bold tabular-nums text-ink">
-                {formatMXN(summary.averageAmount, true)}
-              </p>
-            </div>
-            <div className="rounded-lg bg-surface border border-edge-soft px-3 py-2.5">
-              <p className="text-[11px] text-ink-subtle mb-1">Última</p>
-              <p className="text-base sm:text-lg font-bold text-ink">
-                {summary.lastTransactionDate
-                  ? new Date(summary.lastTransactionDate).toLocaleDateString(
-                      "es-MX",
-                      {
-                        day: "numeric",
-                        month: "short",
-                        year: "numeric",
-                      },
-                    )
-                  : "N/A"}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Transactions List */}
-        <div className="space-y-4">
-          <h2 className="text-xl font-semibold text-ink">Transacciones</h2>
-
-          {categoryData.transactions.length > 0 ? (
-            Object.entries(
-              groupTransactionsByMonth(categoryData.transactions),
-            ).map(([month, monthTransactions]) => {
-              const monthlyTotal = monthTransactions.reduce(
-                (sum, transaction) => sum + Number(transaction.amount),
-                0,
-              );
-              return (
-                <div key={month}>
-                  <div className="sticky top-0 z-10 flex justify-between items-center py-2 bg-app/80 backdrop-blur-md">
-                    <h3 className="text-sm font-semibold text-ink-muted">
-                      {month}
-                    </h3>
-                    <span className="font-mono text-xs font-medium text-ink-subtle tabular-nums">
-                      {formatMXN(monthlyTotal)}
-                    </span>
-                  </div>
-                  <div className="space-y-2">
-                    {monthTransactions.map((transaction) => (
-                      <div
-                        key={transaction.id}
-                        onClick={() => {
-                          setSelectedTransaction(transaction);
-                          setTransactionDialogOpen(true);
-                        }}
-                      >
-                        <TransactionCard
-                          description={transaction.description}
-                          date={transaction.date}
-                          amount={transaction.amount}
-                          showCategory={false}
-                          showDate
-                          categoryName={transaction.categoryName}
-                          type={transaction.type}
-                          sourceAccountName={transaction.sourceAccountName}
-                          targetAccountName={transaction.targetAccountName}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              );
-            })
-          ) : (
-            <EmptyState
-              icon={<ReceiptText size={24} />}
-              title="Sin transacciones"
-              description="Aún no hay transacciones en esta categoría."
-            />
-          )}
-        </div>
-      </div>
+          ))
+        ) : (
+          <EmptyState
+            icon={<ReceiptText size={24} />}
+            title="Sin transacciones"
+            description="Aún no hay transacciones en esta categoría."
+          />
+        )}
+      </section>
 
       {/* Edit Name Dialog */}
       <Dialog.Root open={showRenameDialog} onOpenChange={setShowRenameDialog}>
@@ -786,7 +620,6 @@ export default function CategoryPage(props: {
             <Dialog.Title>Editar nombre</Dialog.Title>
           </VisuallyHidden>
           <GlassDialogShell
-            icon={<FolderPen size={16} />}
             title="Editar nombre"
             subtitle="Cambia el nombre de la categoría."
           >
@@ -805,7 +638,7 @@ export default function CategoryPage(props: {
                 />
                 <FieldError message={errors.name?.message} />
               </div>
-              <div className="flex justify-end gap-2 pt-4 border-t border-edge-soft mt-2">
+              <div className="flex justify-end gap-2 pt-3">
                 <GlassButton
                   type="button"
                   variant="secondary"
@@ -833,7 +666,6 @@ export default function CategoryPage(props: {
             <Dialog.Title>Presupuesto mensual</Dialog.Title>
           </VisuallyHidden>
           <GlassDialogShell
-            icon={<Wallet size={16} />}
             title="Presupuesto mensual"
             subtitle="Define o desactiva el presupuesto de esta categoría."
           >
@@ -848,26 +680,11 @@ export default function CategoryPage(props: {
                     name="budgeted"
                     control={budgetControl}
                     render={({ field }) => (
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={field.value}
-                        aria-label="Activar presupuesto"
-                        onClick={() => field.onChange(!field.value)}
-                        className={`relative w-10 h-6 rounded-full border transition-colors shrink-0 cursor-pointer ${
-                          field.value
-                            ? "bg-accent-soft border-accent-border"
-                            : "bg-surface border-edge"
-                        }`}
-                      >
-                        <span
-                          className={`absolute top-0.5 w-5 h-5 rounded-full transition-transform ${
-                            field.value
-                              ? "-translate-x-0.5  bg-accent"
-                              : "-translate-x-4.5  bg-ink-faint"
-                          }`}
-                        />
-                      </button>
+                      <GlassSwitch
+                        label="Activar presupuesto"
+                        checked={field.value}
+                        onChange={field.onChange}
+                      />
                     )}
                   />
                   <Controller
@@ -886,7 +703,7 @@ export default function CategoryPage(props: {
                           step="1"
                           placeholder="0"
                           disabled={!watchBudget("budgeted")}
-                          className="font-mono tabular-nums"
+                          className="tabular-nums"
                           value={field.value ?? ""}
                           onChange={(e) =>
                             field.onChange(
@@ -906,7 +723,7 @@ export default function CategoryPage(props: {
                   categoría.
                 </p>
               </div>
-              <div className="flex justify-end gap-2 pt-4 border-t border-edge-soft mt-2">
+              <div className="flex justify-end gap-2 pt-3">
                 <GlassButton
                   type="button"
                   variant="secondary"
@@ -934,7 +751,6 @@ export default function CategoryPage(props: {
             <Dialog.Title>Eliminar categoría</Dialog.Title>
           </VisuallyHidden>
           <GlassDialogShell
-            icon={<Trash2 size={16} />}
             title="Eliminar categoría"
             subtitle="Esta acción no se puede deshacer."
           >
@@ -952,7 +768,7 @@ export default function CategoryPage(props: {
                   </p>
                 </div>
               )}
-              <div className="flex justify-end gap-2 pt-4 border-t border-edge-soft mt-2">
+              <div className="flex justify-end gap-2 pt-3">
                 <GlassButton
                   type="button"
                   variant="secondary"
@@ -980,7 +796,6 @@ export default function CategoryPage(props: {
             <Dialog.Title>Fusionar categoría</Dialog.Title>
           </VisuallyHidden>
           <GlassDialogShell
-            icon={<Merge size={16} />}
             title="Fusionar categoría"
             subtitle={`Mueve las transacciones de ${category.name} a otra categoría.`}
           >
@@ -1017,7 +832,7 @@ export default function CategoryPage(props: {
                 eliminará. Esta acción no se puede deshacer.
               </p>
 
-              <div className="flex justify-end gap-2 pt-4 border-t border-edge-soft mt-2">
+              <div className="flex justify-end gap-2 pt-3">
                 <GlassButton
                   type="button"
                   variant="secondary"

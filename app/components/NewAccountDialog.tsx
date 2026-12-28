@@ -2,7 +2,6 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Dialog, VisuallyHidden } from "@radix-ui/themes";
-import { Wallet } from "lucide-react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { createAccountAction } from "@/app/actions/accounts";
@@ -72,7 +71,6 @@ export default function NewAccountDialog({
           <Dialog.Title>Agregar nueva cuenta</Dialog.Title>
         </VisuallyHidden>
         <GlassDialogShell
-          icon={<Wallet size={16} />}
           title="Nueva cuenta"
           subtitle="Agrega una cuenta para registrar movimientos"
         >
@@ -95,7 +93,7 @@ export default function NewAccountDialog({
               <FieldError message={errors.type?.message} />
             </div>
 
-            <div className="flex justify-end gap-2 pt-4 border-t border-white/8 mt-2">
+            <div className="flex justify-end gap-2 pt-3">
               <GlassButton
                 type="button"
                 variant="secondary"

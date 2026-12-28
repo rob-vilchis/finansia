@@ -1,11 +1,14 @@
 "use client";
 
-import { Menu, X, Sparkles } from "lucide-react";
+import { Menu, X, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { navLinks } from "./Sidebar";
 import { useChatContext } from "../contexts/ChatContext";
+
+const iconButton =
+  "w-11 h-11 flex items-center justify-center rounded-lg text-ink-muted hover:text-ink hover:bg-surface transition-colors cursor-pointer";
 
 export default function Navbar() {
   const [selectedPage, setSelectedPage] = useState<string>();
@@ -20,58 +23,59 @@ export default function Navbar() {
   }, [page]);
 
   return (
-    <nav className="fixed w-full bg-app-secondary border-b border-edge-soft z-50 font-(family-name:--font-outfit)">
-      <div className="flex items-center justify-between px-6 h-14">
-        <button onClick={() => setIsMenuOpen(true)} className="text-ink-subtle hover:text-ink transition-colors cursor-pointer">
-          <Menu className="w-5 h-5" />
+    <header className="fixed w-full bg-app-secondary z-50">
+      <div className="flex items-center justify-between px-2 h-14">
+        <button onClick={() => setIsMenuOpen(true)} aria-label="Abrir menú" className={iconButton}>
+          <Menu size={22} />
         </button>
 
-        <span className="absolute left-1/2 -translate-x-1/2 text-lg font-semibold text-ink tracking-tight">
+        <span className="absolute left-1/2 -translate-x-1/2 text-xl font-extrabold text-ink tracking-[-0.03em]">
           finansia
         </span>
 
-        <button onClick={() => setIsSheetOpen(true)} className="text-ink-subtle hover:text-ink transition-colors cursor-pointer">
-          <Sparkles className="w-5 h-5" />
+        <button onClick={() => setIsSheetOpen(true)} aria-label="Abrir asistente" className={iconButton}>
+          <MessageCircle size={22} />
         </button>
       </div>
 
       {isMenuOpen && (
         <div className="fixed inset-0 bg-app-secondary z-50">
           <div className="flex flex-col h-full">
-            <div className="flex h-14 items-center justify-between px-6 border-b border-edge-soft">
-              <span className="text-lg font-semibold text-ink tracking-tight">finansia</span>
+            <div className="flex h-14 items-center justify-between pl-5 pr-2">
+              <span className="text-xl font-extrabold text-ink tracking-[-0.03em]">finansia</span>
               <button
                 onClick={() => setIsMenuOpen(false)}
-                className="p-2 text-ink-subtle hover:text-ink hover:bg-surface rounded-lg transition-all cursor-pointer"
+                aria-label="Cerrar menú"
+                className={iconButton}
               >
-                <X className="w-5 h-5" />
+                <X size={22} />
               </button>
             </div>
 
-            <div className="flex-1 p-4 space-y-1">
-              {navLinks.map(({ href, label, icon: Icon }, index) => {
+            <nav aria-label="Principal" className="flex-1 px-2 py-3 space-y-0.5">
+              {navLinks.map(({ href, label, icon: Icon }) => {
                 const isActive = href.slice(1) === selectedPage;
                 return (
                   <Link
                     key={href}
                     href={href}
                     onClick={() => setIsMenuOpen(false)}
-                    className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-200
+                    aria-current={isActive ? "page" : undefined}
+                    className={`w-full flex items-center gap-3.5 px-3 h-12 rounded-lg text-[17px] transition-colors
                       ${isActive
-                        ? "bg-surface-strong text-ink"
-                        : "text-ink-subtle hover:text-ink-muted hover:bg-surface"
+                        ? "bg-surface-strong text-ink font-semibold"
+                        : "text-ink-muted hover:text-ink hover:bg-surface"
                       }`}
-                    style={{ animationDelay: `${index * 50}ms` }}
                   >
-                    <Icon className="w-4 h-4 shrink-0" />
-                    <span className="text-sm font-medium">{label}</span>
+                    <Icon size={20} strokeWidth={1.75} className="shrink-0" />
+                    <span>{label}</span>
                   </Link>
                 );
               })}
-            </div>
+            </nav>
           </div>
         </div>
       )}
-    </nav>
+    </header>
   );
 }

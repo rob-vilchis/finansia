@@ -1,29 +1,37 @@
 "use client";
 
 import { Account } from "@/app/(main)/data/DataDashboard";
+import { formatMXN } from "@/lib/format";
 
 interface AccountCardProps {
   account: Account;
   onEdit: (account: Account) => void;
 }
 
+/** One line of the balances list. Pressing it opens the account. */
 export default function AccountCard({ account, onEdit }: AccountCardProps) {
-  const balanceColor =
-    account.balance >= 0 ? "text-emerald-400" : "text-rose-400";
-
   return (
-    <div
+    <button
+      type="button"
       onClick={() => onEdit(account)}
-      className="p-5 cursor-pointer bg-white/6 backdrop-blur-md border border-white/10
-        rounded-xl hover:bg-white/10 hover:border-white/20 transition-all
-        w-40 flex flex-col justify-center items-start gap-2"
+      className="w-full flex items-center justify-between gap-4 min-h-11 py-2.5 text-left
+        border-b border-edge-soft hover:bg-surface transition-colors cursor-pointer"
     >
-      <h3 className="text-sm font-medium text-white/70 line-clamp-2">
-        {account.name}
-      </h3>
-      <span className={`text-xl font-semibold font-mono tabular-nums ${balanceColor}`}>
-        {account.balance < 0 ? "-" : ""}${Math.abs(account.balance).toFixed(2)}
+      <span className="min-w-0 truncate">{account.name}</span>
+      <span className="shrink-0 font-medium tabular-nums">
+        {formatMXN(account.balance, true)}
       </span>
+    </button>
+  );
+}
+
+export function AccountsTotal({ accounts }: { accounts: Account[] }) {
+  if (accounts.length < 2) return null;
+  const total = accounts.reduce((sum, a) => sum + a.balance, 0);
+  return (
+    <div className="flex justify-between gap-4 py-2.5 font-bold tabular-nums">
+      <span>Total</span>
+      <span>{formatMXN(total, true)}</span>
     </div>
   );
 }

@@ -11,12 +11,11 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-chivo), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
 
-  /* Glassmorphism OS — design tokens
-     Use these utilities (bg-app, bg-surface, text-ink, border-edge…) instead of
-     repeating bg-gray-950 / bg-white/6 / border-white/10 across components. */
+  /* Design tokens. Use these utilities (bg-app, bg-surface, text-ink,
+     border-edge…) instead of raw colors. */
 
   /* Page + surfaces */
   --color-app: var(--app);
@@ -42,6 +41,7 @@
   --color-accent-soft: var(--accent-soft);
   --color-accent-border: var(--accent-border);
   --color-accent-fg: var(--accent-fg);
+  --color-on-accent: var(--on-accent);
 
   /* Semantic — income / expense / warn / transfer */
   --color-income: var(--income);
@@ -158,51 +158,56 @@
 }
 
 :root {
-  /* Glass tokens — single source of truth for the Glassmorphism OS direction.
-     The app is dark-only; these resolve to the same values regardless of the
-     `.dark` class so components don't need dark: prefixes. */
+  /* Single source of truth for color. The app is dark-only; these resolve to
+     the same values regardless of the `.dark` class, so components don't need
+     dark: prefixes.
+
+     Surfaces, borders and secondary text are opaque on purpose: every text
+     token below keeps at least 4.5:1 on every surface token. */
 
   /* Surfaces */
-  --app: oklch(0.16 0.012 256);              /* gray-950-ish base */
-  --app-secondary: oklch(0.19 0.012 256);    /* slightly lighter — sidebar/nav */
-  --app-elevated: oklch(0.20 0.013 256);
-  --surface: color-mix(in oklab, white 6%, transparent);
-  --surface-strong: color-mix(in oklab, white 10%, transparent);
-  --surface-hover: color-mix(in oklab, white 12%, transparent);
+  --app: oklch(0.16 0.012 256);
+  --app-secondary: oklch(0.19 0.012 256);    /* sidebar, mobile nav */
+  --app-elevated: oklch(0.20 0.013 256);     /* dialogs, popovers */
+  --surface: oklch(0.215 0.013 256);
+  --surface-strong: oklch(0.255 0.013 256);
+  --surface-hover: oklch(0.24 0.013 256);
 
   /* Borders */
-  --edge: color-mix(in oklab, white 10%, transparent);
-  --edge-strong: color-mix(in oklab, white 18%, transparent);
-  --edge-soft: color-mix(in oklab, white 6%, transparent);
+  --edge: oklch(0.36 0.014 256);             /* controls */
+  --edge-strong: oklch(0.48 0.014 256);
+  --edge-soft: oklch(0.265 0.013 256);       /* lines between rows */
 
   /* Text */
   --ink: oklch(1 0 0);
-  --ink-muted: color-mix(in oklab, white 70%, transparent);
-  --ink-subtle: color-mix(in oklab, white 40%, transparent);
-  --ink-faint: color-mix(in oklab, white 25%, transparent);
+  --ink-muted: oklch(0.79 0.005 256);
+  --ink-subtle: oklch(0.72 0.006 256);
+  --ink-faint: oklch(0.68 0.007 256);
 
-  /* Accent — cyan-400 */
+  /* Accent (cyan): what you can press, what is selected, what is left */
   --accent-base: oklch(0.79 0.155 210);
-  --accent-soft: color-mix(in oklab, oklch(0.79 0.155 210) 18%, transparent);
-  --accent-border: color-mix(in oklab, oklch(0.79 0.155 210) 30%, transparent);
-  --accent-fg: oklch(0.85 0.13 200);
+  --accent-soft: color-mix(in oklab, oklch(0.79 0.155 210) 18%, var(--app));
+  --accent-border: color-mix(in oklab, oklch(0.79 0.155 210) 45%, var(--app));
+  --accent-fg: oklch(0.79 0.155 210);
+  --on-accent: oklch(0.16 0.012 256);
 
-  /* Semantic — match Tailwind's emerald-400, rose-400, amber-400, cyan-400 */
+  /* Meaning. Income is green with a plus. A normal expense is plain ink with a
+     minus; the expense color is for overspending, errors and deleting. */
   --income: oklch(0.78 0.18 154);
-  --income-soft: color-mix(in oklab, oklch(0.78 0.18 154) 15%, transparent);
-  --income-border: color-mix(in oklab, oklch(0.78 0.18 154) 25%, transparent);
+  --income-soft: color-mix(in oklab, oklch(0.78 0.18 154) 15%, var(--app));
+  --income-border: color-mix(in oklab, oklch(0.78 0.18 154) 35%, var(--app));
 
   --expense: oklch(0.72 0.21 17);
-  --expense-soft: color-mix(in oklab, oklch(0.72 0.21 17) 15%, transparent);
-  --expense-border: color-mix(in oklab, oklch(0.72 0.21 17) 25%, transparent);
+  --expense-soft: color-mix(in oklab, oklch(0.72 0.21 17) 14%, var(--app));
+  --expense-border: color-mix(in oklab, oklch(0.72 0.21 17) 40%, var(--app));
 
   --warn: oklch(0.83 0.18 80);
-  --warn-soft: color-mix(in oklab, oklch(0.83 0.18 80) 15%, transparent);
-  --warn-border: color-mix(in oklab, oklch(0.83 0.18 80) 25%, transparent);
+  --warn-soft: color-mix(in oklab, oklch(0.83 0.18 80) 14%, var(--app));
+  --warn-border: color-mix(in oklab, oklch(0.83 0.18 80) 35%, var(--app));
 
-  --transfer: oklch(0.79 0.155 210);
-  --transfer-soft: color-mix(in oklab, oklch(0.79 0.155 210) 15%, transparent);
-  --transfer-border: color-mix(in oklab, oklch(0.79 0.155 210) 25%, transparent);
+  --transfer: var(--ink-muted);
+  --transfer-soft: var(--surface-strong);
+  --transfer-border: var(--edge);
 
   --radius: 0.625rem;
 
@@ -225,7 +230,7 @@
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.551 0.027 264.364);
+  --ring: oklch(0.79 0.155 210);
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
@@ -241,6 +246,22 @@
   --sidebar-ring: oklch(0.551 0.027 264.364);
 }
 
+/* Radix Themes sets its own font on its root and on every portal. */
+.radix-themes {
+  --default-font-family: var(--font-chivo), system-ui, sans-serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -251,7 +272,20 @@
     color-scheme: dark;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-app text-ink font-sans;
+  }
+  ::selection {
+    background-color: var(--accent-base);
+    color: var(--on-accent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent-base);
+    outline-offset: 2px;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
   }
 
   /* Native <option> popups inherit the OS color picker. On Windows Chromium

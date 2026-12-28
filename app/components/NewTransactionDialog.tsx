@@ -2,7 +2,6 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Dialog, VisuallyHidden } from "@radix-ui/themes";
-import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { createTransactionAction } from "../actions/transactions";
@@ -94,7 +93,6 @@ export default function NewTransactionDialog({
           <Dialog.Title>Nueva transacción</Dialog.Title>
         </VisuallyHidden>
         <GlassDialogShell
-          icon={<Plus size={18} />}
           title="Nueva transacción"
           subtitle="Registra un nuevo movimiento"
         >
