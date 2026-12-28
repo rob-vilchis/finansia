@@ -38,9 +38,14 @@ fun Labeled(label: String, field: @Composable () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DayField(day: LocalDate, modifier: Modifier = Modifier, onChange: (LocalDate) -> Unit) {
+fun DayField(
+    day: LocalDate,
+    modifier: Modifier = Modifier,
+    label: String = longDate(day),
+    onChange: (LocalDate) -> Unit,
+) {
     var open by remember { mutableStateOf(false) }
-    GlassButton(longDate(day), { open = true }, modifier, ButtonKind.SECONDARY)
+    GlassButton(label, { open = true }, modifier, ButtonKind.SECONDARY)
     if (open) {
         // The picker works in UTC days.
         val state = rememberDatePickerState(day.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())

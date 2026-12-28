@@ -142,42 +142,21 @@ fun AppShell(model: BookViewModel = viewModel()) {
     Box(Modifier.fillMaxSize().background(Tokens.App)) {
         if (page != null && (data != null || page is Page.Import)) {
             val back = { close(page) }
-            saved.SaveableStateProvider(pages.lastIndex) {
-                if (page is Page.Import) {
-                    ImportScreen(onBack = back)
-                } else if (data != null) {
-                    when (page) {
-                        is Page.Editor -> {
-                            // Kept while it's open: a refresh must not pull it from under the form.
-                            val movement = remember(page) { data.all.firstOrNull { it.id == page.movementId } }
-                            if (movement != null || page.movementId == null) {
-                                MovementEditor(model, data, movement, onClose = back)
-                            } else {
-                                LaunchedEffect(page) { close(page) }
-                            }
-                        }
-                        is Page.CategoryDetail -> {
-                            val category = data.categories.firstOrNull { it.id == page.id }
-                            if (category != null) {
-                                CategoryScreen(model, data, category, { open(Page.Editor(it.id)) }, onBack = back)
-                            } else {
-                                // Merged or deleted: there is nothing left to show.
-                                LaunchedEffect(page) { close(page) }
-                            }
-                        }
-                        is Page.Assistant -> ChatScreen(onBack = back)
-                        is Page.Analysis -> AnalysisScreen(model, data, ::openCategory, onBack = back)
-                        is Page.Accounts -> AccountsScreen(
-                            model,
-                            data,
+            // Without the bottom bar, nothing else keeps clear of Android's own buttons.
+            Box(Modifier.fillMaxSize().navigationBarsPadding()) {
+                saved.SaveableStateProvider(pages.lastIndex) {
+                    if (page is Page.Import) {
+                        ImportScreen(onBack = back)
+                    } else if (data != null) {
+                        BookPage(
+                            page = page,
+                            model = model,
+                            book = data,
+                            onOpen = ::open,
+                            onCategory = ::openCategory,
                             onAccount = { showMovements(MovementFilter(account = it)) },
                             onBack = back,
                         )
-                        is Page.Goals -> GoalsScreen(model, data, onBack = back)
-                        is Page.Recurring -> RecurringScreen(model, data, onBack = back)
-                        is Page.Telegram -> TelegramScreen(model, onBack = back)
-                        is Page.Statement -> StatementScreen(model, data, onBack = back)
-                        is Page.Import -> Unit
                     }
                 }
             }
@@ -276,6 +255,47 @@ private fun BottomBar(selected: Tab, toReview: Int, onSelect: (Tab) -> Unit) {
                 }
             }
         }
+    }
+}
+
+/** The pages that need the user's data. */
+@Composable
+private fun BookPage(
+    page: Page,
+    model: BookViewModel,
+    book: Book,
+    onOpen: (Page) -> Unit,
+    onCategory: (String) -> Unit,
+    onAccount: (String) -> Unit,
+    onBack: () -> Unit,
+) {
+    when (page) {
+        is Page.Editor -> {
+            // Kept while it's open: a refresh must not pull it from under the form.
+            val movement = remember(page) { book.all.firstOrNull { it.id == page.movementId } }
+            if (movement != null || page.movementId == null) {
+                MovementEditor(model, book, movement, onClose = onBack)
+            } else {
+                LaunchedEffect(page) { onBack() }
+            }
+        }
+        is Page.CategoryDetail -> {
+            val category = book.categories.firstOrNull { it.id == page.id }
+            if (category != null) {
+                CategoryScreen(model, book, category, { onOpen(Page.Editor(it.id)) }, onBack)
+            } else {
+                // Merged or deleted: there is nothing left to show.
+                LaunchedEffect(page) { onBack() }
+            }
+        }
+        is Page.Assistant -> ChatScreen(onBack)
+        is Page.Analysis -> AnalysisScreen(model, book, onCategory, onBack)
+        is Page.Accounts -> AccountsScreen(model, book, onAccount, onBack)
+        is Page.Goals -> GoalsScreen(model, book, onBack)
+        is Page.Recurring -> RecurringScreen(model, book, onBack)
+        is Page.Telegram -> TelegramScreen(model, onBack)
+        is Page.Statement -> StatementScreen(model, book, onBack)
+        is Page.Import -> Unit
     }
 }
 

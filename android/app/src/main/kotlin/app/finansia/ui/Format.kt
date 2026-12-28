@@ -15,6 +15,7 @@ private val Mexico: Locale = Locale.forLanguageTag("es-MX")
 private val fullDay = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", Mexico)
 private val fullDayAndYear = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Mexico)
 private val monthAndYear = DateTimeFormatter.ofPattern("MMMM yyyy", Mexico)
+private val shortDay = DateTimeFormatter.ofPattern("d MMM yyyy", Mexico)
 private val shortMonth = DateTimeFormatter.ofPattern("MMM", Mexico)
 private val clock = DateTimeFormatter.ofPattern("HH:mm", Mexico)
 private val dayAndClock = DateTimeFormatter.ofPattern("d MMM, HH:mm", Mexico)
@@ -45,6 +46,9 @@ fun dayTitle(day: LocalDate, today: LocalDate): String = when (day) {
 }
 
 fun longDate(day: LocalDate): String = fullDayAndYear.format(day)
+
+/** "24 dic 2026", where half the screen has to do. */
+fun shortDate(day: LocalDate): String = shortDay.format(day).replace(".", "")
 
 fun monthTitle(month: YearMonth): String = monthAndYear.format(month).sentence()
 

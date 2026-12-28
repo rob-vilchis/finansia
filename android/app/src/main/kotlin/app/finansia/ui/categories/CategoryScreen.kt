@@ -42,6 +42,7 @@ import app.finansia.ui.money
 import app.finansia.ui.movements.EmptyNote
 import app.finansia.ui.movements.MovementRow
 import app.finansia.ui.movements.ScreenList
+import app.finansia.ui.shortDate
 import app.finansia.ui.typedMoney
 import java.time.LocalDate
 import java.time.YearMonth
@@ -92,7 +93,7 @@ fun CategoryScreen(
                     Figure("Movimientos", "${history.movements.size}", Modifier.weight(1f))
                     Figure(
                         "El último",
-                        days.firstOrNull()?.let { (day, _) -> dayTitle(day, today) } ?: "Ninguno",
+                        days.firstOrNull()?.let { (day, _) -> shortDate(day) } ?: "Ninguno",
                         Modifier.weight(1f),
                     )
                 }

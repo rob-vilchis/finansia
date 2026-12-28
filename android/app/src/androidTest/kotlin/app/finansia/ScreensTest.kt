@@ -1,9 +1,11 @@
 package app.finansia
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -176,14 +178,14 @@ class ScreensTest {
             compose.onNodeWithText("0.00").performTextInput("500")
             shot("15-categoria-editar")
             compose.onNodeWithText("Guardar").performClick()
-            waitForTextGone("Guardar")
+            waitForTextGone("Editar categoría")
             assertEquals("PATCH /api/categories/c1", changes.last().request)
             assertEquals("500", changes.last().body["budget"]!!.jsonPrimitive.content)
             compose.onNodeWithText("Fusionar").performClick()
             shot("16-categoria-fusionar")
             compose.onNodeWithText("Elige una categoría").performClick()
             compose.onNodeWithText("Restaurantes").performClick()
-            compose.onAllNodesWithText("Fusionar").onLast().performClick()
+            compose.onNode(hasText("Fusionar") and hasAnyAncestor(isDialog())).performClick()
             waitForTextGone("Fusionar categoría")
             assertEquals("POST /api/categories/c1/merge", changes.last().request)
             assertEquals("c2", changes.last().body["targetCategoryId"]!!.jsonPrimitive.content)

@@ -24,10 +24,10 @@ val Span.label: String
 fun DatesField(dates: Dates, onChange: (Dates) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(Modifier.weight(1f)) {
-            Labeled("Desde") { DayField(dates.from, Modifier.fillMaxWidth()) { onChange(dates.startingOn(it)) } }
+            Labeled("Desde") { DayField(dates.from, Modifier.fillMaxWidth(), shortDate(dates.from)) { onChange(dates.startingOn(it)) } }
         }
         Column(Modifier.weight(1f)) {
-            Labeled("Hasta") { DayField(dates.to, Modifier.fillMaxWidth()) { onChange(dates.endingOn(it)) } }
+            Labeled("Hasta") { DayField(dates.to, Modifier.fillMaxWidth(), shortDate(dates.to)) { onChange(dates.endingOn(it)) } }
         }
     }
 }
