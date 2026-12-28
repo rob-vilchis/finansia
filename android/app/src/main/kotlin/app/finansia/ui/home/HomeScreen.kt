@@ -18,6 +18,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,6 +31,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -50,10 +53,10 @@ import app.finansia.ui.IconAction
 import app.finansia.ui.SectionHeading
 import app.finansia.ui.SpendingBars
 import app.finansia.ui.Tokens
+import app.finansia.ui.goals.GoalProgress
 import app.finansia.ui.money
 import app.finansia.ui.monthLabel
 import app.finansia.ui.monthTitle
-import app.finansia.ui.goals.GoalProgress
 import app.finansia.ui.movements.MovementRow
 import app.finansia.ui.movements.ScreenList
 import app.finansia.ui.roundMoney
@@ -65,6 +68,7 @@ import java.time.ZoneId
 fun HomeScreen(
     model: BookViewModel,
     book: Book,
+    onAssistant: () -> Unit,
     onReview: () -> Unit,
     onAccounts: () -> Unit,
     onGoals: () -> Unit,
@@ -79,6 +83,7 @@ fun HomeScreen(
     val latest = remember(book) { book.all.sortedByDescending { it.date }.take(5) }
 
     ScreenList(model, title = "Inicio", overline = monthTitle(thisMonth), onAdd = onAdd) {
+        item { AskBox(onAssistant) }
         item { Balance(book, totals, onAccounts) }
         if (book.toReview.isNotEmpty()) {
             item { ReviewBanner(book.toReview.size, onReview) }
@@ -95,7 +100,29 @@ fun HomeScreen(
             }
         }
         if (book.goals.isNotEmpty()) item { Goals(book.goals, onGoals) }
-        if (book.tips.isNotEmpty()) item { Tips(book.tips.take(3)) }
+        if (book.tips.isNotEmpty()) item { Tips(book.tips) }
+    }
+}
+
+/** Looks like the website's chat box, and opens the chat. */
+@Composable
+private fun AskBox(onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Tokens.AccentSoft)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(R.drawable.lucide_sparkles), null, Modifier.size(18.dp), tint = Tokens.AccentText)
+        Text(
+            "Pregúntale a tu asistente",
+            Modifier.padding(start = 12.dp),
+            color = Tokens.AccentText,
+            fontSize = 15.sp,
+        )
     }
 }
 
@@ -286,9 +313,10 @@ private fun Goals(goals: List<Goal>, onClick: () -> Unit) {
 @Composable
 private fun Tips(tips: List<Tip>) {
     var open by rememberSaveable { mutableStateOf<String?>(null) }
+    var showAll by rememberSaveable { mutableStateOf(false) }
     GlassCard {
         SectionHeading("Tips")
-        tips.forEach { tip ->
+        (if (showAll) tips else tips.take(3)).forEach { tip ->
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -301,6 +329,14 @@ private fun Tips(tips: List<Tip>) {
                     Text(tip.fullText, color = Tokens.InkMuted, fontSize = 14.sp, lineHeight = 20.sp)
                 }
             }
+        }
+        if (tips.size > 3) {
+            Text(
+                if (showAll) "Ver menos" else "Ver los ${tips.size}",
+                Modifier.clickable { showAll = !showAll }.padding(vertical = 10.dp),
+                color = Tokens.AccentText,
+                fontSize = 14.sp,
+            )
         }
     }
 }

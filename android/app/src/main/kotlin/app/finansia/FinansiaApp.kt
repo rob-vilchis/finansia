@@ -5,12 +5,12 @@ import app.finansia.data.BookStore
 import app.finansia.data.ClerkSession
 import app.finansia.data.Session
 import app.finansia.imports.ImportEngine
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
-import java.util.concurrent.TimeUnit
 
 class FinansiaApp : Application() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

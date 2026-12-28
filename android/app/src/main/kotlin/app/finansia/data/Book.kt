@@ -5,12 +5,16 @@ import android.util.AtomicFile
 import app.finansia.core.api.Account
 import app.finansia.core.api.ApiException
 import app.finansia.core.api.Category
+import app.finansia.core.api.ChatMessage
 import app.finansia.core.api.FinansiaApi
 import app.finansia.core.api.FinansiaApi.Feed
 import app.finansia.core.api.Goal
 import app.finansia.core.api.Movement
 import app.finansia.core.api.StatementUpload
 import app.finansia.core.api.Tip
+import java.io.File
+import java.io.IOException
+import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -23,9 +27,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
-import java.io.File
-import java.io.IOException
-import java.time.Instant
 
 /** Everything Finansia knows about the user's money, as of [updatedAt]. */
 data class Book(
@@ -39,6 +40,12 @@ data class Book(
 ) {
     /** For totals: a purchase counts even before it is reviewed. */
     val all: List<Movement> by lazy { movements + toReview }
+}
+
+/** For what isn't kept on the phone. */
+sealed interface Answer<out T> {
+    data class Ready<T>(val value: T) : Answer<T>
+    data class Failed(val message: String) : Answer<Nothing>
 }
 
 data class SyncState(val syncing: Boolean = false, val error: String? = null)
@@ -110,6 +117,23 @@ class BookStore(
             }
         }
         return null
+    }
+
+    /** Asks for something that isn't in the [Book]. */
+    suspend fun <T> get(request: FinansiaApi.() -> T): Answer<T> = try {
+        Answer.Ready(withContext(Dispatchers.IO) { api.request() })
+    } catch (e: ApiException) {
+        // The app can be newer than the server.
+        val missing = e is ApiException.Server && e.code == 404
+        Answer.Failed(if (missing) "Esta parte todavía no está en el servidor de Finansia." else "${e.message}.")
+    }
+
+    /** Null when the assistant finished, or what went wrong. [onUpdate] gets the answer as it is written. */
+    suspend fun ask(conversation: List<ChatMessage>, onUpdate: (ChatMessage) -> Unit): String? = try {
+        withContext(Dispatchers.IO) { api.ask(conversation, onUpdate) }
+        null
+    } catch (e: ApiException) {
+        "${e.message}."
     }
 
     /** Sends a statement; the server reads it after answering. Null when it got there. */

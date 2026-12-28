@@ -35,8 +35,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +51,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.finansia.R
+import app.finansia.core.api.ImportEvent
 import app.finansia.imports.OutboxEntry
 import app.finansia.imports.OutboxState
 import app.finansia.ui.ButtonKind
@@ -61,6 +62,7 @@ import app.finansia.ui.IconAction
 import app.finansia.ui.Pill
 import app.finansia.ui.SectionHeading
 import app.finansia.ui.Tokens
+import app.finansia.ui.money
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -192,6 +194,14 @@ private fun Setup(model: ImportViewModel, state: ImportState, onPickApps: () -> 
         } else {
             items(state.activity, key = { it.id }) { ActivityRow(it) }
         }
+        val log = state.log
+        if (!log.isNullOrEmpty()) {
+            item {
+                Spacer(Modifier.height(8.dp))
+                SectionHeading("Qué hizo Finansia con ellas")
+            }
+            items(log, key = { "log-${it.id}" }) { LogRow(it) }
+        }
     }
 }
 
@@ -289,12 +299,26 @@ private fun TokenStep(model: ImportViewModel, state: ImportState) {
         detail = when {
             state.tokenRejected -> "${state.tokenPrefix}… ya no funciona."
             state.tokenOk -> "${state.tokenPrefix}… conectado."
+            state.signedIn -> "Conecta la importación con tu cuenta."
             else -> "Copia el que usa MacroDroid en su encabezado Authorization, o genera otro en la web, en Notificaciones."
         },
     ) {
         if (state.tokenOk && !changing) {
             GlassButton("Cambiar token", { changing = true }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
         } else {
+            if (state.signedIn) {
+                GlassButton(
+                    if (state.checkingToken) "Conectando…" else "Conectar con mi cuenta",
+                    model::createToken,
+                    Modifier.fillMaxWidth(),
+                    enabled = !state.checkingToken,
+                )
+                Text(
+                    "Crea un token nuevo, y el anterior deja de funcionar. Si prefieres, pega aquí el que ya tienes:",
+                    color = Tokens.InkSubtle,
+                    fontSize = 13.sp,
+                )
+            }
             GlassInput(
                 value = draft,
                 onValueChange = { draft = it },
@@ -306,6 +330,7 @@ private fun TokenStep(model: ImportViewModel, state: ImportState) {
                 if (state.checkingToken) "Revisando…" else "Guardar token",
                 { model.saveToken(draft) },
                 Modifier.fillMaxWidth(),
+                kind = if (state.signedIn) ButtonKind.SECONDARY else ButtonKind.PRIMARY,
                 enabled = draft.isNotBlank() && !state.checkingToken,
             )
         }
@@ -369,6 +394,36 @@ private fun ActivityRow(entry: OutboxEntry) {
                 OutboxState.SENT -> Pill("Enviada", Tokens.Income)
                 OutboxState.PENDING -> Pill("En espera", Tokens.Warn)
                 OutboxState.REFUSED -> Pill("Rechazada", Tokens.Expense)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LogRow(event: ImportEvent) {
+    GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 10.dp)) {
+                val amount = event.amount?.let { money(it.abs()) }
+                Text(
+                    listOfNotNull(event.description ?: event.app ?: "Notificación", amount).joinToString(" · "),
+                    color = Tokens.Ink,
+                    fontSize = 15.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    listOfNotNull(formatTime(event.receivedAt.toEpochMilli()), event.reason).joinToString(" · "),
+                    color = Tokens.InkSubtle,
+                    fontSize = 13.sp,
+                )
+            }
+            when (event.status) {
+                "created" -> Pill("Registrada", Tokens.Income)
+                "duplicate" -> Pill("Repetida", Tokens.InkMuted)
+                "processing" -> Pill("Leyendo", Tokens.AccentText)
+                "error" -> Pill("Error", Tokens.Expense)
+                else -> Pill("Ignorada", Tokens.InkMuted)
             }
         }
     }

@@ -42,11 +42,11 @@ import app.finansia.ui.Segmented
 import app.finansia.ui.StatementState
 import app.finansia.ui.Tokens
 import app.finansia.ui.movements.ScreenList
+import java.io.ByteArrayOutputStream
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
-import java.io.IOException
 
 /** Finansia's server doesn't take a request over 4.5 MB, and the form needs a little of that. */
 private const val MAX_BYTES = 4_400_000

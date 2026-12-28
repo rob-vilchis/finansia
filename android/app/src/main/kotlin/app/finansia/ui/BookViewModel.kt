@@ -8,15 +8,16 @@ import app.finansia.core.api.FinansiaApi
 import app.finansia.core.api.Movement
 import app.finansia.core.api.MovementDraft
 import app.finansia.core.api.StatementUpload
+import app.finansia.data.Answer
 import app.finansia.data.Book
 import app.finansia.data.SessionState
 import app.finansia.data.SyncState
+import java.time.Duration
+import java.time.Instant
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import java.time.Duration
-import java.time.Instant
 
 sealed interface StatementState {
     val isBusy get() = this is Sending || this is Reading
@@ -81,8 +82,12 @@ class BookViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             session.signOut()
             books.clear()
+            _statement.value = StatementState.Idle
         }
     }
+
+    /** For the screens whose data isn't kept on the phone. */
+    suspend fun <T> get(request: FinansiaApi.() -> T): Answer<T> = books.get(request)
 
     /** Every change answers null when it worked, or what to tell the user. */
     suspend fun change(request: FinansiaApi.() -> Unit): String? = books.change(request)

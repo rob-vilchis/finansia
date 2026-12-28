@@ -9,11 +9,15 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.finansia.FinansiaApp
+import app.finansia.core.api.ImportEvent
 import app.finansia.core.imports.BankApps
 import app.finansia.core.imports.ImportToken
 import app.finansia.core.imports.TokenCheck
+import app.finansia.data.Answer
+import app.finansia.data.SessionState
 import app.finansia.imports.OutboxEntry
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -40,6 +44,9 @@ data class ImportState(
     val activity: List<OutboxEntry> = emptyList(),
     val checkingToken: Boolean = false,
     val tokenError: String? = null,
+    val signedIn: Boolean = false,
+    /** What the server did with what arrived. Null while it isn't known. */
+    val log: List<ImportEvent>? = null,
 ) {
     val tokenOk get() = tokenPrefix != null && !tokenRejected
     val stepsLeft get() = listOf(tokenOk, hasAccess, watched.isNotEmpty(), batteryFree).count { !it }
@@ -47,7 +54,8 @@ data class ImportState(
 }
 
 class ImportViewModel(application: Application) : AndroidViewModel(application) {
-    private val engine = (application as FinansiaApp).imports
+    private val app = application as FinansiaApp
+    private val engine = app.imports
 
     private val _state = MutableStateFlow(ImportState())
     val state: StateFlow<ImportState> = _state
@@ -58,12 +66,35 @@ class ImportViewModel(application: Application) : AndroidViewModel(application) 
     val apps: StateFlow<List<InstalledApp>?> = _apps
 
     init {
-        viewModelScope.launch { engine.changes.collectLatest { refresh() } }
+        viewModelScope.launch {
+            engine.changes.collectLatest {
+                refresh()
+                // The server takes a few seconds to read a notification.
+                delay(6_000)
+                loadLog()
+            }
+        }
+        viewModelScope.launch {
+            app.session.state.collect { session ->
+                _state.update { it.copy(signedIn = session is SessionState.SignedIn, log = null) }
+                loadLog()
+            }
+        }
     }
 
     /** Access and battery change in Android's own screens, so ask again on the way back. */
     fun onResume() {
-        viewModelScope.launch { refresh() }
+        viewModelScope.launch {
+            refresh()
+            loadLog()
+        }
+    }
+
+    /** Without a connection, or on a server that can't tell yet, the screen shows only the phone's side. */
+    private suspend fun loadLog() {
+        if (!_state.value.signedIn) return
+        val answer = app.books.get { importLog() }
+        if (answer is Answer.Ready) _state.update { it.copy(log = answer.value) }
     }
 
     private suspend fun refresh() {
@@ -81,7 +112,14 @@ class ImportViewModel(application: Application) : AndroidViewModel(application) 
                 activity = engine.outbox.recent(),
             )
         }
-        _state.update { fresh.copy(checkingToken = it.checkingToken, tokenError = it.tokenError) }
+        _state.update {
+            fresh.copy(
+                checkingToken = it.checkingToken,
+                tokenError = it.tokenError,
+                signedIn = it.signedIn,
+                log = it.log,
+            )
+        }
     }
 
     fun saveToken(pasted: String) {
@@ -98,6 +136,17 @@ class ImportViewModel(application: Application) : AndroidViewModel(application) 
                 TokenCheck.UNREACHABLE -> "No pude conectar con Finansia. Revisa tu internet e intenta otra vez."
             }
             _state.update { it.copy(checkingToken = false, tokenError = error) }
+        }
+    }
+
+    /** Signed in, there is nothing to paste: the app asks for a token of its own. */
+    fun createToken() {
+        _state.update { it.copy(checkingToken = true, tokenError = null) }
+        viewModelScope.launch {
+            when (val answer = app.books.get { newImportToken() }) {
+                is Answer.Ready -> saveToken(answer.value)
+                is Answer.Failed -> _state.update { it.copy(checkingToken = false, tokenError = answer.message) }
+            }
         }
     }
 

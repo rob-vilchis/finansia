@@ -27,8 +27,15 @@ object InstantSerializer : KSerializer<Instant> {
     override fun deserialize(decoder: Decoder): Instant = Instant.parse(decoder.decodeString())
 }
 
+object DaySerializer : KSerializer<LocalDate> {
+    override val descriptor = PrimitiveSerialDescriptor("Day", PrimitiveKind.STRING)
+    override fun serialize(encoder: Encoder, value: LocalDate) = encoder.encodeString(value.toString())
+    override fun deserialize(decoder: Decoder): LocalDate = LocalDate.parse(decoder.decodeString())
+}
+
 typealias Money = @Serializable(MoneySerializer::class) BigDecimal
 typealias Moment = @Serializable(InstantSerializer::class) Instant
+typealias Day = @Serializable(DaySerializer::class) LocalDate
 
 @Serializable
 enum class MovementType {
@@ -79,6 +86,79 @@ data class Tip(
     val title: String,
     val fullText: String,
     val category: String? = null,
+)
+
+/** How often a recurring movement repeats. BIWEEKLY is a quincena: the 15th and the last day of the month. */
+@Serializable
+enum class Frequency {
+    @SerialName("daily") DAILY,
+    @SerialName("weekly") WEEKLY,
+    @SerialName("biweekly") BIWEEKLY,
+    @SerialName("monthly") MONTHLY,
+    @SerialName("quarterly") QUARTERLY,
+    @SerialName("semi-annually") SEMIANNUALLY,
+    @SerialName("yearly") YEARLY,
+}
+
+/** A movement Finansia adds by itself on [nextRunDate]. */
+@Serializable
+data class Recurring(
+    val id: String,
+    val description: String,
+    val amount: Money,
+    val type: MovementType,
+    val frequency: Frequency,
+    val startDate: Day,
+    val endDate: Day? = null,
+    val nextRunDate: Day,
+    val isActive: Boolean,
+    val categoryName: String? = null,
+    val sourceAccountId: String? = null,
+    val targetAccountId: String? = null,
+    val sourceAccountName: String? = null,
+    val targetAccountName: String? = null,
+)
+
+data class RecurringDraft(
+    val description: String,
+    val amount: BigDecimal,
+    val type: MovementType,
+    val frequency: Frequency,
+    val startDate: LocalDate,
+    val endDate: LocalDate?,
+    val categoryName: String?,
+    val sourceAccountId: String?,
+    val targetAccountId: String?,
+)
+
+@Serializable
+data class TelegramStatus(
+    val linked: Boolean,
+    val telegramUsername: String? = null,
+    val linkedAt: Moment? = null,
+)
+
+/** The bot links the chat that sends [code], by opening [url] or by hand. */
+@Serializable
+data class TelegramCode(
+    val url: String,
+    val code: String,
+    val displayCode: String,
+    val botUsername: String,
+    val expiresAt: Moment,
+)
+
+/** What the server did with each notification the phone sent. */
+@Serializable
+data class ImportEvent(
+    val id: String,
+    val app: String? = null,
+    val status: String,
+    val reason: String? = null,
+    val receivedAt: Moment,
+    val description: String? = null,
+    val amount: Money? = null,
+    val type: MovementType? = null,
 )
 
 /** What the add and edit forms produce. Categories go by name because the API resolves them that way. */

@@ -49,6 +49,7 @@ All API routes authenticate via `currentUser()` from Clerk. Key routes:
 - `tips/` — Financial tips
 - `cron/` — Scheduled tasks (tips generation)
 - `accounts/`, `categories/`, `goals/`, `expenses/`, `pie-chart/`
+- `recurring/`, `telegram/link/`, `notifications/` — the Server Actions of those pages, for the Android app
 
 ### Server Actions (`app/actions/`)
 

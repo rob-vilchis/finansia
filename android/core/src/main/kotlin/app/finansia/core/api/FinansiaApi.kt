@@ -1,12 +1,15 @@
 package app.finansia.core.api
 
 import kotlinx.serialization.DeserializationStrategy
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import okhttp3.HttpUrl
 import okhttp3.MediaType.Companion.toMediaType
@@ -15,12 +18,16 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 import java.io.IOException
+import java.time.LocalDate
+import java.util.concurrent.TimeUnit
 
 sealed class ApiException(message: String, cause: Throwable? = null) : Exception(message, cause) {
     class Offline(cause: Throwable) : ApiException("Sin conexión", cause)
     class SignedOut : ApiException("La sesión terminó")
     class Server(val code: Int) : ApiException("Finansia respondió $code")
+    class AssistantFailed : ApiException("El asistente no pudo responder. Intenta otra vez")
     class Unreadable(cause: Throwable) : ApiException("Respuesta inesperada de Finansia", cause)
 }
 
@@ -36,6 +43,11 @@ class FinansiaApi(
     private val http: OkHttpClient,
     private val sessionToken: () -> String?,
 ) {
+    /** The assistant can take a while between two pieces of an answer. */
+    private val patientHttp by lazy {
+        http.newBuilder().callTimeout(0, TimeUnit.SECONDS).readTimeout(3, TimeUnit.MINUTES).build()
+    }
+
     /** Raw answers, so the app can keep them on disk and open offline. */
     enum class Feed(val path: String) {
         MOVEMENTS("/api/transactions"),
@@ -128,9 +140,96 @@ class FinansiaApi(
 
     fun statementsInProgress(): Int = parse(JsonArray.serializer(), call("GET", "/api/pending-statements", null)).size
 
+    fun recurring(): List<Recurring> =
+        parse(ListSerializer(Recurring.serializer()), call("GET", RECURRING, null))
+
+    fun createRecurring(draft: RecurringDraft) {
+        call("POST", RECURRING, draft.toJson(from = null))
+    }
+
+    fun updateRecurring(from: Recurring, draft: RecurringDraft) {
+        call("PATCH", RECURRING, JsonObject(draft.toJson(from) + buildJsonObject { put("id", from.id) }))
+    }
+
+    fun setRecurringActive(recurring: Recurring, active: Boolean, today: LocalDate) {
+        val body = buildJsonObject {
+            put("id", recurring.id)
+            put("isActive", active)
+            // Otherwise the server would add every payment it missed while paused.
+            if (active && recurring.nextRunDate < today) put("frequency", nameOf(recurring.frequency))
+        }
+        call("PATCH", RECURRING, body)
+    }
+
+    fun deleteRecurring(id: String) {
+        call("DELETE", RECURRING, buildJsonObject { put("id", id) })
+    }
+
+    fun telegram(): TelegramStatus = parse(TelegramStatus.serializer(), call("GET", TELEGRAM, null))
+
+    fun telegramCode(): TelegramCode = parse(TelegramCode.serializer(), call("POST", TELEGRAM, EMPTY))
+
+    fun unlinkTelegram() {
+        call("DELETE", TELEGRAM, null)
+    }
+
+    /** The latest first. */
+    fun importLog(): List<ImportEvent> = parse(ImportLog.serializer(), call("GET", IMPORT, null)).events
+
+    /** A new token for the notification import. The one before it stops working. */
+    fun newImportToken(): String = parse(NewToken.serializer(), call("POST", IMPORT, EMPTY)).token
+
+    /**
+     * Asks the assistant and reports the answer to [onUpdate] as it is written.
+     *
+     * The server runs one step per request: when that step used a tool, this
+     * sends the result back for the next one, like the website does. If it
+     * breaks off, [onUpdate] still gets the part that arrived.
+     */
+    fun ask(conversation: List<ChatMessage>, onUpdate: (ChatMessage) -> Unit) {
+        var answer = ChatMessage.answer()
+        try {
+            repeat(MAX_STEPS) {
+                val sent = if (answer.parts.isEmpty()) conversation else conversation + answer
+                val body = buildJsonObject { put("messages", JsonArray(sent.map { it.toJson() })) }
+                val reader = AnswerReader(answer)
+                exchange("POST", "/api/chat", body.toRequestBody(), patientHttp) { response ->
+                    val lines = response.body.source()
+                    while (true) {
+                        val line = lines.readUtf8Line() ?: break
+                        if (!line.startsWith("data:")) continue
+                        val data = line.removePrefix("data:").trim()
+                        if (data == "[DONE]") break
+                        if (!reader.read(parse(JsonObject.serializer(), data))) throw ApiException.AssistantFailed()
+                        answer = reader.answer
+                        onUpdate(answer)
+                    }
+                }
+                if (!answer.awaitsNextStep) return
+            }
+        } catch (e: ApiException) {
+            answer = answer.interrupted()
+            if (answer.parts.isNotEmpty()) onUpdate(answer)
+            throw e
+        }
+    }
+
+    private fun RecurringDraft.toJson(from: Recurring?) = buildJsonObject {
+        put("description", description)
+        put("amount", amount.toPlainString())
+        put("type", nameOf(type))
+        // Sending these moves the next payment, which could repeat today's.
+        if (frequency != from?.frequency) put("frequency", nameOf(frequency))
+        if (startDate != from?.startDate) put("startDate", startDate.toString())
+        put("endDate", endDate?.toString())
+        put("categoryName", categoryName.takeIf { type != MovementType.TRANSFER })
+        put("sourceAccountId", sourceAccountId.takeIf { type != MovementType.INCOME })
+        put("targetAccountId", targetAccountId.takeIf { type != MovementType.EXPENSE })
+    }
+
     private fun CategoryDraft.toJson() = buildJsonObject {
         put("name", name)
-        put("type", TYPE_NAMES.getValue(type))
+        put("type", nameOf(type))
         put("budget", if (type == MovementType.EXPENSE) budget else null)
     }
 
@@ -148,7 +247,7 @@ class FinansiaApi(
         put("description", description)
         put("amount", amount.toPlainString())
         put("date", date.toString())
-        put("type", TYPE_NAMES.getValue(type))
+        put("type", nameOf(type))
         if (type != MovementType.TRANSFER) put("category", categoryName)
         // The API calls the source account just "accountId".
         if (type != MovementType.INCOME) put("accountId", sourceAccountId)
@@ -156,9 +255,18 @@ class FinansiaApi(
     }
 
     private fun call(method: String, path: String, body: JsonObject?): String =
-        send(method, path, body?.toString()?.toRequestBody(JSON_TYPE))
+        send(method, path, body?.toRequestBody())
 
-    private fun send(method: String, path: String, body: RequestBody?): String {
+    private fun send(method: String, path: String, body: RequestBody?): String =
+        exchange(method, path, body, http) { it.body.string() }
+
+    private fun <T> exchange(
+        method: String,
+        path: String,
+        body: RequestBody?,
+        client: OkHttpClient,
+        read: (Response) -> T,
+    ): T {
         val token = try {
             sessionToken() ?: throw ApiException.SignedOut()
         } catch (e: IOException) {
@@ -170,27 +278,40 @@ class FinansiaApi(
             .method(method, body)
             .build()
         try {
-            http.newCall(request).execute().use { response ->
+            client.newCall(request).execute().use { response ->
                 // Clerk's middleware answers 404, not 401, to a session it doesn't accept.
                 val signedOut = response.header("x-clerk-auth-status") == "signed-out"
                 if (response.code == 401 || (signedOut && !response.isSuccessful)) throw ApiException.SignedOut()
                 if (!response.isSuccessful) throw ApiException.Server(response.code)
-                return response.body.string()
+                return read(response)
             }
         } catch (e: IOException) {
             throw ApiException.Offline(e)
         }
     }
 
+    @Serializable
+    private class ImportLog(val events: List<ImportEvent>)
+
+    @Serializable
+    private class NewToken(val token: String)
+
     companion object {
         private val JSON_TYPE = "application/json; charset=utf-8".toMediaType()
         private val PDF_TYPE = "application/pdf".toMediaType()
-        private val TYPE_NAMES = mapOf(
-            MovementType.EXPENSE to "expense",
-            MovementType.INCOME to "income",
-            MovementType.TRANSFER to "transfer",
-        )
+        private val EMPTY = JsonObject(emptyMap())
+        private const val RECURRING = "/api/recurring"
+        private const val TELEGRAM = "/api/telegram/link"
+        private const val IMPORT = "/api/notifications"
+
+        /** Far more tools than a question needs; it only stops an endless loop. */
+        private const val MAX_STEPS = 15
         private val json = Json { ignoreUnknownKeys = true }
+
+        private inline fun <reified T : Enum<T>> nameOf(value: T): String =
+            json.encodeToJsonElement(value).jsonPrimitive.content
+
+        private fun JsonObject.toRequestBody() = toString().toRequestBody(JSON_TYPE)
 
         fun movements(raw: String): List<Movement> = parse(ListSerializer(Movement.serializer()), raw)
         fun accounts(raw: String): List<Account> = parse(ListSerializer(Account.serializer()), raw)

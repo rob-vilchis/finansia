@@ -62,6 +62,7 @@ fun ScreenList(
     onAdd: (() -> Unit)? = null,
     addLabel: String = "Agregar movimiento",
     onBack: (() -> Unit)? = null,
+    onRefresh: () -> Unit = model::refresh,
     state: LazyListState = rememberLazyListState(),
     content: LazyListScope.() -> Unit,
 ) {
@@ -70,7 +71,7 @@ fun ScreenList(
     val book by model.book.collectAsStateWithLifecycle()
 
     Box(Modifier.fillMaxSize()) {
-        PullToRefreshBox(sync.syncing, model::refresh, Modifier.fillMaxSize().statusBarsPadding()) {
+        PullToRefreshBox(sync.syncing, onRefresh, Modifier.fillMaxSize().statusBarsPadding()) {
             LazyColumn(
                 Modifier.fillMaxSize(),
                 state = state,

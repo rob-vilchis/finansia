@@ -17,23 +17,28 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.finansia.core.api.Movement
 import app.finansia.core.api.MovementType
+import app.finansia.core.ledger.Dates
 import app.finansia.core.ledger.Ledger
 import app.finansia.core.ledger.MovementFilter
+import app.finansia.core.ledger.Order
+import app.finansia.core.ledger.Span
 import app.finansia.data.Book
 import app.finansia.ui.BookViewModel
 import app.finansia.ui.ButtonKind
 import app.finansia.ui.Chips
+import app.finansia.ui.DatesField
 import app.finansia.ui.GlassButton
 import app.finansia.ui.GlassCard
 import app.finansia.ui.GlassInput
 import app.finansia.ui.GlassSelect
 import app.finansia.ui.Tokens
 import app.finansia.ui.dayTitle
+import app.finansia.ui.label
 import app.finansia.ui.money
-import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.launch
 
 @Composable
 fun MovementsScreen(
@@ -46,8 +51,10 @@ fun MovementsScreen(
 ) {
     val zone = remember { ZoneId.systemDefault() }
     val today = remember(book) { LocalDate.now(zone) }
-    val found = remember(book, filter) { Ledger.filter(book.movements, filter) }
-    val days = remember(found) { Ledger.byDay(found, zone) }
+    val found = remember(book, filter) { Ledger.filter(book.movements, filter, zone) }
+    val days = remember(found) {
+        if (filter.order.byAmount) emptyList() else Ledger.byDay(found, zone, filter.order == Order.OLDEST)
+    }
 
     ScreenList(model, title = "Movimientos", onAdd = onAdd) {
         item(key = "filters") {
@@ -81,6 +88,30 @@ fun MovementsScreen(
                         Modifier.weight(1f),
                     )
                 }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    GlassSelect<Span?>(
+                        "Fechas",
+                        listOf<Pair<Span?, String>>(null to "Todas las fechas") + Span.entries.map { it to it.label },
+                        filter.dates?.span,
+                        { span -> onFilter(filter.copy(dates = span?.let { Dates.of(it, today) })) },
+                        Modifier.weight(1f),
+                    )
+                    GlassSelect(
+                        "Orden",
+                        listOf(
+                            Order.NEWEST to "Más reciente",
+                            Order.OLDEST to "Más antiguo",
+                            Order.LARGEST to "Mayor monto",
+                            Order.SMALLEST to "Menor monto",
+                        ),
+                        filter.order,
+                        { onFilter(filter.copy(order = it)) },
+                        Modifier.weight(1f),
+                    )
+                }
+                filter.dates?.takeIf { it.span == Span.CUSTOM }?.let { dates ->
+                    DatesField(dates) { onFilter(filter.copy(dates = it)) }
+                }
                 if (filter.isActive) {
                     val spent = found.filter { it.type == MovementType.EXPENSE }
                         .fold(BigDecimal.ZERO) { sum, movement -> sum + movement.amount.abs() }
@@ -92,17 +123,27 @@ fun MovementsScreen(
                             color = Tokens.InkMuted,
                             fontSize = 14.sp,
                         )
-                        GlassButton("Limpiar", { onFilter(MovementFilter()) }, kind = ButtonKind.GHOST)
+                        GlassButton("Limpiar", { onFilter(MovementFilter(order = filter.order)) }, kind = ButtonKind.GHOST)
                     }
                 }
             }
         }
-        if (days.isEmpty()) {
+        if (found.isEmpty()) {
             item {
                 if (filter.isActive) {
                     EmptyNote("Sin resultados", "Prueba con otra búsqueda o quita los filtros.")
                 } else {
                     EmptyNote("Aún no hay movimientos", "Agrega el primero con el botón +.")
+                }
+            }
+        }
+        if (filter.order.byAmount) {
+            // One item per movement: the list can be all of them.
+            found.forEach { movement ->
+                item(key = movement.id) {
+                    GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 2.dp)) {
+                        MovementRow(movement, zone, onClick = { onMovement(movement) }, showDay = true)
+                    }
                 }
             }
         }

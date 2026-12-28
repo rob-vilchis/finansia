@@ -82,7 +82,7 @@ class LedgerTest {
             movement("2026-12-16T05:59:00Z", "4"), // Dec 15, 11:59 PM
             movement("2026-12-16T06:00:00Z", "8"), // Dec 16, midnight
         )
-        val spent = Ledger.spending(list, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 15), mexico)
+        val spent = Ledger.spending(list, Dates(Span.CUSTOM, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 15)), mexico)
         assertEquals("6", spent.single().total.toPlainString())
     }
 
@@ -124,7 +124,7 @@ class LedgerTest {
             movement("2026-12-05T18:00:00Z", type = MovementType.TRANSFER, category = null, description = "Ahorro", source = "BBVA", target = "Nu"),
             movement("2026-12-05T18:00:00Z", description = "Uber", source = "Nu", category = "Transporte"),
         )
-        fun found(filter: MovementFilter) = Ledger.filter(list, filter).map { it.description }
+        fun found(filter: MovementFilter) = Ledger.filter(list, filter, mexico).map { it.description }
         assertEquals(listOf("Café El Árbol"), found(MovementFilter(search = "arbol cafe")))
         assertEquals(listOf("Ahorro", "Uber"), found(MovementFilter(account = "Nu")))
         assertEquals(listOf("Uber"), found(MovementFilter(search = "transp", type = MovementType.EXPENSE)))
@@ -138,5 +138,33 @@ class LedgerTest {
         )
         assertEquals(listOf(7, 5), days.map { it.first.dayOfMonth })
         assertEquals(Instant.parse("2026-12-05T20:00:00Z"), days[1].second.first().date)
+    }
+
+    @Test fun `movements between two days, in the order asked for`() {
+        val list = listOf(
+            movement("2026-12-05T18:00:00Z", "50", description = "a"),
+            // 11 PM on the 7th in Mexico.
+            movement("2026-12-08T05:00:00Z", "10", description = "b"),
+            movement("2026-12-09T18:00:00Z", "30", description = "c"),
+        )
+        val dates = Dates(Span.CUSTOM, LocalDate.of(2026, 12, 5), LocalDate.of(2026, 12, 7))
+        fun found(filter: MovementFilter) = Ledger.filter(list, filter, mexico).map { it.description }
+        assertEquals(listOf("b", "a"), found(MovementFilter(dates = dates)))
+        assertEquals(listOf("a", "b", "c"), found(MovementFilter(order = Order.OLDEST)))
+        assertEquals(listOf("a", "c", "b"), found(MovementFilter(order = Order.LARGEST)))
+        assertEquals(listOf("b", "c", "a"), found(MovementFilter(order = Order.SMALLEST)))
+        assertEquals(listOf(5, 7, 9), Ledger.byDay(list, mexico, oldestFirst = true).map { it.first.dayOfMonth })
+    }
+
+    @Test fun `ready-made ranges end today or with their month`() {
+        val today = LocalDate.of(2027, 1, 10)
+        fun range(span: Span) = Dates.of(span, today).let { "${it.from} ${it.to}" }
+        assertEquals("2027-01-01 2027-01-10", range(Span.THIS_MONTH))
+        assertEquals("2026-12-01 2026-12-31", range(Span.LAST_MONTH))
+        assertEquals("2026-11-01 2027-01-10", range(Span.THREE_MONTHS))
+        assertEquals("2027-01-01 2027-01-10", range(Span.THIS_YEAR))
+        // A start after the end would match nothing.
+        val moved = Dates.of(Span.LAST_MONTH, today).startingOn(LocalDate.of(2027, 1, 5))
+        assertEquals(Dates(Span.CUSTOM, LocalDate.of(2027, 1, 5), LocalDate.of(2027, 1, 5)), moved)
     }
 }

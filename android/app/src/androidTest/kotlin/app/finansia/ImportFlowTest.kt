@@ -100,6 +100,7 @@ class ImportFlowTest {
         engine.setWatched(SHELL, true)
 
         ActivityScenario.launch(MainActivity::class.java).use {
+            compose.onNodeWithText("Más").performClick()
             compose.onNodeWithText("Notificaciones").performClick()
             compose.waitUntil(10_000) { compose.onAllNodesWithText("Activa").fetchSemanticsNodes().isNotEmpty() }
             val before = System.currentTimeMillis()

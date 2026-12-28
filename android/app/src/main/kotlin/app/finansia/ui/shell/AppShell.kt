@@ -58,6 +58,7 @@ import app.finansia.ui.accounts.AccountsScreen
 import app.finansia.ui.analysis.AnalysisScreen
 import app.finansia.ui.categories.CategoriesScreen
 import app.finansia.ui.categories.CategoryScreen
+import app.finansia.ui.chat.ChatScreen
 import app.finansia.ui.goals.GoalsScreen
 import app.finansia.ui.home.HomeScreen
 import app.finansia.ui.imports.ImportScreen
@@ -65,7 +66,9 @@ import app.finansia.ui.more.MoreScreen
 import app.finansia.ui.movements.MovementEditor
 import app.finansia.ui.movements.MovementsScreen
 import app.finansia.ui.movements.ReviewScreen
+import app.finansia.ui.recurring.RecurringScreen
 import app.finansia.ui.statements.StatementScreen
+import app.finansia.ui.telegram.TelegramScreen
 import java.io.Serializable
 
 enum class Tab(val label: String, @DrawableRes val icon: Int) {
@@ -83,10 +86,13 @@ enum class Tab(val label: String, @DrawableRes val icon: Int) {
 private sealed interface Page : Serializable {
     data class Editor(val movementId: String?) : Page
     data class CategoryDetail(val id: String) : Page
+    data object Assistant : Page
     data object Analysis : Page
     data object Accounts : Page
     data object Goals : Page
+    data object Recurring : Page
     data object Statement : Page
+    data object Telegram : Page
     data object Import : Page
 }
 
@@ -159,6 +165,7 @@ fun AppShell(model: BookViewModel = viewModel()) {
                                 LaunchedEffect(page) { close(page) }
                             }
                         }
+                        is Page.Assistant -> ChatScreen(onBack = back)
                         is Page.Analysis -> AnalysisScreen(model, data, ::openCategory, onBack = back)
                         is Page.Accounts -> AccountsScreen(
                             model,
@@ -167,6 +174,8 @@ fun AppShell(model: BookViewModel = viewModel()) {
                             onBack = back,
                         )
                         is Page.Goals -> GoalsScreen(model, data, onBack = back)
+                        is Page.Recurring -> RecurringScreen(model, data, onBack = back)
+                        is Page.Telegram -> TelegramScreen(model, onBack = back)
                         is Page.Statement -> StatementScreen(model, data, onBack = back)
                         is Page.Import -> Unit
                     }
@@ -185,10 +194,13 @@ fun AppShell(model: BookViewModel = viewModel()) {
                                 tab = Tab.HOME
                                 model.signOut()
                             },
+                            onAssistant = { open(Page.Assistant) },
                             onAnalysis = { open(Page.Analysis) },
                             onAccounts = { open(Page.Accounts) },
                             onGoals = { open(Page.Goals) },
+                            onRecurring = { open(Page.Recurring) },
                             onStatement = { open(Page.Statement) },
+                            onTelegram = { open(Page.Telegram) },
                             onImport = { open(Page.Import) },
                         )
                     } else {
@@ -197,6 +209,7 @@ fun AppShell(model: BookViewModel = viewModel()) {
                                 Tab.HOME -> HomeScreen(
                                     model = model,
                                     book = current,
+                                    onAssistant = { open(Page.Assistant) },
                                     onReview = { tab = Tab.REVIEW },
                                     onAccounts = { open(Page.Accounts) },
                                     onGoals = { open(Page.Goals) },

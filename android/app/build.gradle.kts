@@ -13,7 +13,7 @@ android {
         targetSdk = 36
         // CI passes its run number, so every build can update the one before it.
         versionCode = (findProperty("finansia.versionCode") as String?)?.toInt() ?: 1
-        versionName = "0.1.0"
+        versionName = "0.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "SERVER_URL", "\"https://www.finansia.app/\"")
         // Public by design: the website sends the same key to every browser.

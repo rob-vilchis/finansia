@@ -37,10 +37,13 @@ fun MoreScreen(
     model: BookViewModel,
     hasBook: Boolean,
     onSignOut: () -> Unit,
+    onAssistant: () -> Unit,
     onAnalysis: () -> Unit,
     onAccounts: () -> Unit,
     onGoals: () -> Unit,
+    onRecurring: () -> Unit,
     onStatement: () -> Unit,
+    onTelegram: () -> Unit,
     onImport: () -> Unit,
 ) {
     val session by model.sessionState.collectAsStateWithLifecycle()
@@ -51,14 +54,17 @@ fun MoreScreen(
         Text("Más", color = Tokens.Ink, fontSize = 30.sp, fontWeight = FontWeight.Bold)
         if (hasBook) {
             GlassCard(padding = PaddingValues(vertical = 6.dp)) {
+                Entry(R.drawable.lucide_sparkles, "Asistente", "Pregunta o pide registrar algo", onAssistant)
                 Entry(R.drawable.lucide_chart_pie, "Análisis", "Gastos por categoría entre dos fechas", onAnalysis)
                 Entry(R.drawable.lucide_wallet, "Cuentas", "Saldos y nombres", onAccounts)
                 Entry(R.drawable.lucide_target, "Metas", "Lo que estás juntando", onGoals)
+                Entry(R.drawable.lucide_repeat, "Recurrentes", "Pagos e ingresos que se registran solos", onRecurring)
                 Entry(R.drawable.lucide_file_up, "Subir estado de cuenta", "Agrega movimientos desde un PDF", onStatement)
             }
         }
         GlassCard(padding = PaddingValues(vertical = 6.dp)) {
             Entry(R.drawable.lucide_bell_ring, "Notificaciones", "Importación desde tus apps de banco", onImport)
+            if (hasBook) Entry(R.drawable.lucide_send, "Telegram", "Registra gastos con un mensaje", onTelegram)
         }
         val signedIn = session as? SessionState.SignedIn
         if (signedIn != null) {

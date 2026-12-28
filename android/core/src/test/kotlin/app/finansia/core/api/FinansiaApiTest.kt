@@ -2,6 +2,7 @@ package app.finansia.core.api
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import mockwebserver3.MockResponse
@@ -146,5 +147,126 @@ class FinansiaApiTest {
         assertThrows(ApiException.Offline::class.java) { noSignal.fetch(FinansiaApi.Feed.ACCOUNTS) }
         server.close()
         assertThrows(ApiException.Offline::class.java) { api.fetch(FinansiaApi.Feed.ACCOUNTS) }
+    }
+
+    private val gym = Recurring(
+        id = "r1", description = "Gimnasio", amount = BigDecimal("599.00"), type = MovementType.EXPENSE,
+        frequency = Frequency.MONTHLY, startDate = LocalDate.of(2026, 1, 28), nextRunDate = LocalDate.of(2027, 1, 28),
+        isActive = true, categoryName = "Salud", sourceAccountId = "a1",
+    )
+    private val gymDraft = RecurringDraft(
+        description = "Gimnasio nuevo", amount = BigDecimal("650"), type = MovementType.EXPENSE,
+        frequency = Frequency.MONTHLY, startDate = LocalDate.of(2026, 1, 28), endDate = null,
+        categoryName = "Salud", sourceAccountId = "a1", targetAccountId = null,
+    )
+
+    @Test fun `recurring movements read and change like on the website`() {
+        server.enqueue(
+            MockResponse(
+                body = """[{"id":"r1","description":"Gimnasio","amount":"599.00","type":"expense","frequency":"semi-annually",
+                    "startDate":"2026-01-28","endDate":null,"nextRunDate":"2027-01-28","isActive":true,"categoryName":"Salud",
+                    "categoryId":"c1","sourceAccountId":"a1","targetAccountId":null,"sourceAccountName":"BBVA",
+                    "targetAccountName":null,"createdAt":"2026-01-28T10:00:00.000Z"}]""",
+            ),
+        )
+        assertEquals(Frequency.SEMIANNUALLY, api.recurring().single().frequency)
+        server.takeRequest()
+
+        server.enqueue(MockResponse(body = "{}"))
+        api.createRecurring(gymDraft)
+        val created = sent()
+        assertEquals("monthly", created["frequency"]!!.jsonPrimitive.content)
+        assertEquals("2026-01-28", created["startDate"]!!.jsonPrimitive.content)
+        assertEquals(JsonNull, created["endDate"])
+
+        // The same day and frequency stay out: sending them could repeat a payment already made today.
+        server.enqueue(MockResponse(body = "{}"))
+        api.updateRecurring(gym, gymDraft)
+        val updated = sent()
+        assertEquals("650", updated["amount"]!!.jsonPrimitive.content)
+        assertFalse("frequency" in updated)
+        assertFalse("startDate" in updated)
+    }
+
+    @Test fun `resuming skips the payments missed while paused`() {
+        server.enqueue(MockResponse(body = "{}"))
+        api.setRecurringActive(gym.copy(isActive = false), active = true, today = LocalDate.of(2027, 3, 1))
+        assertEquals("monthly", sent()["frequency"]!!.jsonPrimitive.content)
+        server.enqueue(MockResponse(body = "{}"))
+        api.setRecurringActive(gym, active = false, today = LocalDate.of(2027, 3, 1))
+        assertFalse("frequency" in sent())
+    }
+
+    private fun stream(vararg chunks: String) = MockResponse(
+        headers = headersOf("Content-Type", "text/event-stream"),
+        body = chunks.joinToString("") { "data: $it\n\n" },
+    )
+
+    @Test fun `the assistant uses a tool, sees its result and answers`() {
+        server.enqueue(
+            stream(
+                """{"type":"start"}""", """{"type":"start-step"}""",
+                """{"type":"text-start","id":"0"}""", """{"type":"text-delta","id":"0","delta":"Voy a "}""",
+                """{"type":"text-delta","id":"0","delta":"revisar."}""", """{"type":"text-end","id":"0"}""",
+                """{"type":"tool-input-start","toolCallId":"t1","toolName":"getAccounts"}""",
+                """{"type":"tool-input-available","toolCallId":"t1","toolName":"getAccounts","input":{}}""",
+                """{"type":"tool-output-available","toolCallId":"t1","output":[{"name":"BBVA","balance":"10"}]}""",
+                """{"type":"finish-step"}""", """{"type":"finish"}""", "[DONE]",
+            ),
+        )
+        server.enqueue(
+            stream(
+                """{"type":"start"}""", """{"type":"start-step"}""", """{"type":"text-start","id":"0"}""",
+                """{"type":"text-delta","id":"0","delta":"Tienes **10 pesos**."}""", """{"type":"text-end","id":"0"}""",
+                """{"type":"finish-step"}""", """{"type":"finish"}""", "[DONE]",
+            ),
+        )
+        val updates = mutableListOf<ChatMessage>()
+        api.ask(listOf(ChatMessage.question("¿Cuánto tengo?"))) { updates += it }
+
+        assertEquals("Voy a revisar.\n\nTienes **10 pesos**.", updates.last().text)
+        assertTrue(updates.last().usedTools)
+        assertEquals(1, updates.map { it.id }.distinct().size)
+        assertEquals("¿Cuánto tengo?", sent()["messages"]!!.jsonArray.single().jsonObject["parts"]!!.jsonArray.single().jsonObject["text"]!!.jsonPrimitive.content)
+        val second = sent()["messages"]!!.jsonArray
+        assertEquals(listOf("user", "assistant"), second.map { it.jsonObject["role"]!!.jsonPrimitive.content })
+        val tool = second[1].jsonObject["parts"]!!.jsonArray.last().jsonObject
+        assertEquals("tool-getAccounts", tool["type"]!!.jsonPrimitive.content)
+        assertEquals("output-available", tool["state"]!!.jsonPrimitive.content)
+        assertEquals(1, tool["output"]!!.jsonArray.size)
+    }
+
+    @Test fun `a broken off answer keeps what arrived and closes its tools`() {
+        server.enqueue(
+            stream(
+                """{"type":"start-step"}""", """{"type":"text-start","id":"0"}""",
+                """{"type":"text-delta","id":"0","delta":"Agrego el gasto."}""",
+                """{"type":"tool-input-available","toolCallId":"t1","toolName":"createTransaction","input":{"amount":250}}""",
+                """{"type":"error","errorText":"An error occurred."}""",
+            ),
+        )
+        var last: ChatMessage? = null
+        assertThrows(ApiException.AssistantFailed::class.java) {
+            api.ask(listOf(ChatMessage.question("Tacos 250"))) { last = it }
+        }
+        assertEquals("Agrego el gasto.", last!!.text)
+        assertEquals("output-error", last.parts.last()["state"]!!.jsonPrimitive.content)
+    }
+
+    @Test fun `telegram and the import log read what their routes return`() {
+        server.enqueue(MockResponse(body = """{"linked":false}"""))
+        assertFalse(api.telegram().linked)
+        server.enqueue(MockResponse(body = """{"url":"https://t.me/bot?start=K7M2Q9XF","code":"K7M2Q9XF","displayCode":"K7M2-Q9XF","botUsername":"bot","expiresAt":"2026-12-28T07:00:00.000Z"}"""))
+        assertEquals("K7M2-Q9XF", api.telegramCode().displayCode)
+        server.enqueue(
+            MockResponse(
+                body = """{"token":{"tokenPrefix":"fin_abc","createdAt":"2026-12-25T00:00:00.000Z","lastUsedAt":null},
+                    "events":[{"id":"e1","app":"BBVA","status":"ignored","reason":"Es una promoción","receivedAt":"2026-12-28T06:00:00.000Z",
+                    "description":null,"amount":null,"type":null}]}""",
+            ),
+        )
+        assertEquals("Es una promoción", api.importLog().single().reason)
+        server.enqueue(MockResponse(body = """{"token":"fin_nuevo","tokenPrefix":"fin_nuevo","createdAt":"2026-12-28T06:00:00.000Z"}"""))
+        assertEquals("fin_nuevo", api.newImportToken())
     }
 }
