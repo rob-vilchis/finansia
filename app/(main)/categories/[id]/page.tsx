@@ -803,6 +803,7 @@ export default function CategoryPage(props: {
               <div>
                 <FieldLabel>Categoría destino</FieldLabel>
                 <GlassSelect
+                  aria-label="Categoría destino"
                   value={mergeTargetId}
                   onChange={(e) => setMergeTargetId(e.target.value)}
                   disabled={mergeCandidates === null || isMerging}

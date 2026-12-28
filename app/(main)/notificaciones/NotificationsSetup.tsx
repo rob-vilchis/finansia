@@ -51,8 +51,8 @@ function CopyField({ label, value, onCopy }: { label: string; value: string; onC
   return (
     <div className="space-y-1.5">
       <p className="text-sm text-ink-subtle">{label}</p>
-      <div>
-        <code className="flex-1 min-w-0 truncate px-3 py-2 rounded-lg bg-app border border-edge text-sm text-ink select-all">
+      <div className="flex gap-2">
+        <code className="flex-1 min-w-0 truncate px-3 py-2 rounded-lg bg-app border border-edge text-sm text-ink select-all leading-6">
           {value}
         </code>
         <GlassButton variant="secondary" onClick={() => onCopy(value)} className="shrink-0">

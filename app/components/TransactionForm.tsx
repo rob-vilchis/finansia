@@ -134,6 +134,7 @@ export default function TransactionForm({
                     <GlassInput
                         leadingIcon={<Calendar size={16} />}
                         type="date"
+                        aria-label="Fecha"
                         {...register("date")}
                     />
                     <FieldError message={errors.date?.message} />
@@ -142,6 +143,7 @@ export default function TransactionForm({
                     <GlassInput
                         leadingIcon={<Clock size={16} />}
                         type="time"
+                        aria-label="Hora"
                         {...register("time")}
                     />
                     <FieldError message={errors.time?.message} />
@@ -155,7 +157,7 @@ export default function TransactionForm({
                             name="sourceAccountId"
                             control={control}
                             render={({ field }) => (
-                                <GlassSelect {...field} value={field.value ?? ""}>
+                                <GlassSelect aria-label="Cuenta origen" {...field} value={field.value ?? ""}>
                                     <option value="">Cuenta origen</option>
                                     {accounts.map((a) => (
                                         <option key={a.id} value={a.id}>
@@ -175,7 +177,7 @@ export default function TransactionForm({
                             name="targetAccountId"
                             control={control}
                             render={({ field }) => (
-                                <GlassSelect {...field} value={field.value ?? ""}>
+                                <GlassSelect aria-label="Cuenta destino" {...field} value={field.value ?? ""}>
                                     <option value="">Cuenta destino</option>
                                     {accounts
                                         .filter(
@@ -201,7 +203,7 @@ export default function TransactionForm({
                             name="category"
                             control={control}
                             render={({ field }) => (
-                                <GlassSelect {...field} value={field.value ?? ""}>
+                                <GlassSelect aria-label="Categoría" {...field} value={field.value ?? ""}>
                                     <option value="">Categoría</option>
                                     {categories
                                         .filter((c) => c.type === transactionType)

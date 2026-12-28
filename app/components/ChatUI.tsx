@@ -141,7 +141,7 @@ export default function ChatUI({ messages, sendMessage }: ChatUIProps) {
           <button
             type="submit"
             disabled={!input.trim()}
-            className="absolute right-1.5 bottom-1.5 h-9 w-9 flex items-center justify-center rounded-lg
+            className="absolute right-1 bottom-1 h-11 w-11 md:right-1.5 md:bottom-1.5 md:h-9 md:w-9 flex items-center justify-center rounded-lg
               bg-accent text-on-accent hover:bg-accent/85
               disabled:bg-surface-strong disabled:text-ink-faint disabled:cursor-not-allowed
               transition-colors cursor-pointer"

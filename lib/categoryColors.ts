@@ -19,6 +19,7 @@ const KNOWN: Record<string, string> = {
   telefonia: "#94a3b8",
   higiene: "#c4b5fd",
   otros: "#7b828c",
+  "sin categoria": "#7b828c",
 };
 
 const PALETTE = Object.values(KNOWN).slice(0, 12);

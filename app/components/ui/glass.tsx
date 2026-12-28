@@ -153,7 +153,7 @@ export function GlassSegmented<T extends string>({
           type="button"
           aria-pressed={value === opt.value}
           onClick={() => onChange(opt.value)}
-          className={`flex-auto flex items-center justify-center gap-1.5 h-9 px-2 sm:px-3 rounded-[5px]
+          className={`flex-auto flex items-center justify-center gap-1.5 h-11 md:h-9 px-2 sm:px-3 rounded-[5px]
             text-sm transition-colors cursor-pointer ${
               value === opt.value
                 ? "bg-ink text-app font-semibold"

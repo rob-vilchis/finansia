@@ -129,7 +129,7 @@ export default function UploadStatementDialog({
                 name="accountId"
                 control={control}
                 render={({ field }) => (
-                  <GlassSelect {...field} value={field.value ?? ""}>
+                  <GlassSelect aria-label="Cuenta destino" {...field} value={field.value ?? ""}>
                     <option value="">Selecciona una cuenta</option>
                     {accounts.map((a) => (
                       <option key={a.id} value={a.id}>
