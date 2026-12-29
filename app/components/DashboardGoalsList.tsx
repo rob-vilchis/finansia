@@ -3,13 +3,12 @@
 import { Goal, deleteGoal, getGoals } from "@/lib/services/goals";
 import { useEffect, useState } from "react";
 import { Plus, Target } from "lucide-react";
-import { AddButton } from "./AddButton";
 import GoalCard from "./GoalCard";
 import GoalDialog from "./GoalDialog";
 import NewGoalDialog from "./NewGoalDialog";
 import { TextSkeleton } from "./LoadingSkeleton";
 import { useToast } from "./GenericToast";
-import { GlassButton } from "./ui/glass";
+import { GlassButton, SectionHeading } from "./ui/glass";
 import { EmptyState, ErrorState } from "./ui/states";
 
 export default function DashboardGoalsList() {
@@ -52,37 +51,33 @@ export default function DashboardGoalsList() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="space-y-4">
-        <TextSkeleton lines={3} />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <ErrorState
-        compact
-        message="No se pudieron cargar tus metas."
-        onRetry={fetchGoals}
-      />
-    );
-  }
-
   return (
-    <div>
-      {goals.length > 0 && (
-        <div className="flex mb-8 gap-3 items-center justify-between">
-          <AddButton
-            onClick={() => {
-              setGoalDialogOpen(true);
-            }}
+    <section>
+      <div className="flex items-center justify-between gap-3 min-h-11">
+        <SectionHeading>Metas</SectionHeading>
+        {goals.length > 0 && (
+          <GlassButton
+            variant="ghost"
+            onClick={() => setGoalDialogOpen(true)}
+            className="-mr-4"
+          >
+            <Plus size={16} />
+            Nueva meta
+          </GlassButton>
+        )}
+      </div>
+      <div>
+        {loading && goals.length === 0 ? (
+          <div className="pt-4">
+            <TextSkeleton lines={3} />
+          </div>
+        ) : error ? (
+          <ErrorState
+            compact
+            message="No se pudieron cargar tus metas."
+            onRetry={fetchGoals}
           />
-        </div>
-      )}
-      <div className="space-y-4">
-        {goals.length === 0 ? (
+        ) : goals.length === 0 ? (
           <EmptyState
             compact
             icon={<Target size={18} />}
@@ -92,7 +87,6 @@ export default function DashboardGoalsList() {
               <GlassButton
                 variant="secondary"
                 onClick={() => setGoalDialogOpen(true)}
-                className="flex items-center gap-2"
               >
                 <Plus size={14} />
                 Crear meta
@@ -100,11 +94,9 @@ export default function DashboardGoalsList() {
             }
           />
         ) : (
-          <div className="grid grid-cols md:grid-cols-2 gap-4">
-            {goals.map((goal) => (
-              <GoalCard key={goal.id} goal={goal} onEdit={setEditingGoal} />
-            ))}
-          </div>
+          goals.map((goal) => (
+            <GoalCard key={goal.id} goal={goal} onEdit={setEditingGoal} />
+          ))
         )}
         {editingGoal && (
           <GoalDialog
@@ -124,6 +116,6 @@ export default function DashboardGoalsList() {
           fetchGoals();
         }}
       />
-    </div>
+    </section>
   );
 }

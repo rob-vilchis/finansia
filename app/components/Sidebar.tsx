@@ -1,16 +1,16 @@
 "use client";
 
 import { UserButton } from "@clerk/nextjs";
-import { Home, CircleDollarSign, AppWindow, Repeat, Plug } from "lucide-react";
+import { Home, List, Tags, Repeat, Plug } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 export const navLinks = [
   { href: "/home", label: "Inicio", icon: Home },
-  { href: "/data", label: "Datos", icon: CircleDollarSign },
+  { href: "/data", label: "Datos", icon: List },
   { href: "/recurring", label: "Recurrentes", icon: Repeat },
-  { href: "/categories", label: "Categorías", icon: AppWindow },
+  { href: "/categories", label: "Categorías", icon: Tags },
   { href: "/integraciones", label: "Integraciones", icon: Plug },
   /*  { href: "/analysis", label: "Análisis", icon: BarChart3 }, */
 ];
@@ -25,38 +25,39 @@ export const Sidebar = () => {
   }, [page]);
 
   return (
-    <aside className="fixed top-0 left-0 flex flex-col bg-app-secondary border-r border-edge-soft h-screen w-80 font-(family-name:--font-outfit)">
+    <aside className="fixed top-0 left-0 flex flex-col bg-app-secondary h-screen w-56 px-4 py-8">
       {/* Logo */}
-      <div className="px-6 py-7 border-b border-edge-soft">
-        <span className="text-2xl font-semibold text-ink tracking-tight">
+      <div className="px-3 pb-7">
+        <span className="text-2xl font-extrabold text-ink tracking-[-0.03em]">
           finansia
         </span>
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 p-4 space-y-1">
+      <nav aria-label="Principal" className="flex-1 space-y-0.5">
         {navLinks.map(({ href, label, icon: Icon }) => {
           const isActive = href.slice(1) === selectedPage;
           return (
             <Link
               key={href}
               href={href}
-              className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-200
+              aria-current={isActive ? "page" : undefined}
+              className={`w-full flex items-center gap-3 px-3 h-11 rounded-lg text-[15px] transition-colors
                 ${
                   isActive
-                    ? "bg-surface-strong text-ink"
-                    : "text-ink-subtle hover:text-ink-muted hover:bg-surface"
+                    ? "bg-surface-strong text-ink font-semibold"
+                    : "text-ink-muted hover:text-ink hover:bg-surface"
                 }`}
             >
-              <Icon className="w-4 h-4 shrink-0" />
-              <span className="text-sm font-medium">{label}</span>
+              <Icon size={18} strokeWidth={1.75} className="shrink-0" />
+              <span>{label}</span>
             </Link>
           );
         })}
       </nav>
 
       {/* Footer */}
-      <div className="p-4 border-t border-edge-soft">
+      <div className="px-3">
         <UserButton />
       </div>
     </aside>

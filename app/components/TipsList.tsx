@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronRight, Sparkles } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import TipDialog from "./TipDialog";
 import { useToast } from "./GenericToast";
-import { EmptyState, ErrorState } from "./ui/states";
+import { Skeleton } from "./LoadingSkeleton";
+import { GlassButton, SectionHeading } from "./ui/glass";
+import { ErrorState } from "./ui/states";
 
 interface Tip {
   id: string;
@@ -70,65 +72,60 @@ export default function TipsList() {
     fetchTips();
   }, []);
 
-  if (loading) {
-    return (
-      <div className="space-y-2">
-        {[1, 2, 3].map((i) => (
-          <div
-            key={i}
-            className="h-10 bg-white/5 rounded-lg animate-pulse"
-          />
-        ))}
-      </div>
-    );
-  }
-
   return (
-    <div className="space-y-3">
-      {hasError ? (
+    <div>
+      <div className="flex items-center justify-between gap-3 min-h-11">
+        <SectionHeading>Tips de esta semana</SectionHeading>
+        <GlassButton
+          variant="ghost"
+          onClick={generateNewTips}
+          disabled={generating}
+          className="-mr-4"
+        >
+          {generating ? "Generando…" : "Generar nuevos"}
+        </GlassButton>
+      </div>
+
+      {loading && tips.length === 0 ? (
+        <div className="space-y-6 pt-4">
+          {[1, 2, 3].map((i) => (
+            <Skeleton key={i} />
+          ))}
+        </div>
+      ) : hasError ? (
         <ErrorState
           compact
           message="No se pudieron cargar los tips."
           onRetry={fetchTips}
         />
       ) : tips.length === 0 ? (
-        <EmptyState
-          compact
-          icon={<Sparkles size={18} />}
-          title="Aún no hay tips"
-          description="Genera tips personalizados con base en tus gastos."
-        />
+        <p className="py-3 text-ink-subtle">
+          Genera tips personalizados con base en tus gastos.
+        </p>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul>
           {tips.slice(0, 3).map((tip) => (
-            <div
-              key={tip.id}
-              onClick={() => {
-                setSelectedTip(tip);
-                setDialogOpen(true);
-              }}
-              className="px-3 py-3 rounded-lg bg-white/6 border border-white/8
-                hover:bg-white/10 hover:border-white/16 transition-all cursor-pointer
-                flex items-center justify-between gap-2"
-            >
-              <span className="text-sm text-white/70 line-clamp-2">{tip.title}</span>
-              <ChevronRight className="w-4 h-4 shrink-0 text-white/25" />
-            </div>
+            <li key={tip.id}>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedTip(tip);
+                  setDialogOpen(true);
+                }}
+                className="w-full flex items-center justify-between gap-4 min-h-12 py-3 text-left
+                  border-b border-edge-soft hover:bg-surface transition-colors cursor-pointer"
+              >
+                <span>{tip.title}</span>
+                <ChevronRight
+                  size={18}
+                  aria-hidden="true"
+                  className="shrink-0 text-ink-subtle"
+                />
+              </button>
+            </li>
           ))}
         </ul>
       )}
-
-      <button
-        onClick={generateNewTips}
-        disabled={generating}
-        className="flex items-center gap-2 px-3 py-2 text-xs text-white/40
-          hover:text-white/70 border border-white/10 rounded-lg bg-white/5
-          hover:bg-white/10 transition-all cursor-pointer disabled:opacity-40
-          disabled:cursor-not-allowed"
-      >
-        <Sparkles className="w-3.5 h-3.5" />
-        {generating ? "Generando..." : "Generar nuevos tips"}
-      </button>
 
       {selectedTip && (
         <TipDialog

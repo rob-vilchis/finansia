@@ -1,4 +1,4 @@
-import ChatButton from "@/app/components/ChatButton";
+import ChatSheet from "@/app/components/ChatSheet";
 import ChatInputFloating from "@/app/components/ChatInputFloating";
 import { ToastProvider } from "@/app/components/GenericToast";
 import MobileNavbar from "@/app/components/MobileNavbar";
@@ -22,11 +22,11 @@ export default function MainLayout({
             <div className="hidden md:block">
               <Sidebar />
             </div>
-            <div className="pt-14 md:pt-6 md:pl-80 w-full bg-app">
+            <div className="pt-14 md:pt-0 md:pl-56 w-full min-w-0 bg-app">
               {children}
             </div>
           </section>
-          <ChatButton />
+          <ChatSheet />
           <ChatInputFloating />
         </ChatProvider>
       </TransactionsProvider>

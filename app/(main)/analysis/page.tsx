@@ -1,85 +1,86 @@
 "use client";
 
-import { ThemeProvider, createTheme } from "@mui/material/styles";
 import { useEffect, useState } from "react";
-import ExpensesPieChart from "@/app/components/ExpensesPieChart";
+import { Skeleton } from "@/app/components/LoadingSkeleton";
+import MonthStrip from "@/app/components/MonthStrip";
+import SpendingList from "@/app/components/SpendingList";
+import { GlassInput } from "@/app/components/ui/glass";
+import { EmptyState, ErrorState } from "@/app/components/ui/states";
+import { useSpending } from "@/app/hooks/useSpending";
+import { ReceiptText } from "lucide-react";
 
-const darkTheme = createTheme({
-  palette: {
-    mode: "dark",
-  },
-});
+function dayKey(date: Date) {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${String(date.getDate()).padStart(2, "0")}`;
+}
 
 export default function Analysis() {
-  const [chartRefreshTrigger, setChartRefreshTrigger] = useState(0);
-
-  const monthStart = new Date();
-  monthStart.setDate(1);
-
-  const [startDate, setStartDate] = useState<Date>(monthStart);
-  const [endDate, setEndDate] = useState<Date>(new Date());
+  // Read the clock after mount: the server's day can differ from the browser's.
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
 
   useEffect(() => {
     fetch("/api/create-user");
-    setChartRefreshTrigger(0);
+    const today = new Date();
+    setStartDate(dayKey(new Date(today.getFullYear(), today.getMonth(), 1)));
+    setEndDate(dayKey(today));
   }, []);
 
-  useEffect(() => {
-    setChartRefreshTrigger((prev) => prev + 1);
-  }, [startDate, endDate]);
+  const { categories, isLoading, hasError, reload } = useSpending(
+    startDate || null,
+    endDate || null,
+    0,
+  );
 
   return (
-    <ThemeProvider theme={darkTheme}>
-      <div className="flex container px-5 md:px-10 p-4 min-h-screen w-full">
-        <div className="  w-full">
-          {/* <div className="text-center">
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-4"></h1>
-            <p className="text-gray-600 dark:text-gray-400">
-              Analyze your spending patterns and financial insights
-            </p>
-          </div> */}
-          <div className="flex flex-col gap 2">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
-              Gastos por categoría
-            </h3>
-            <div className="flex gap-3 mb-5">
-              <div className="space-y-1">
-                <p className="opacity-70 text-sm">Fecha de inicio</p>
-                <input
-                  className="h-10 px-2 w-40 rounded-md bg-dark-50 border 
-                border-neutral-600 focus:outline-2 focus:outline-blue-600"
-                  type="date"
-                  id="startDate"
-                  value={startDate.toISOString().split("T")[0]}
-                  onChange={(e) => {
-                    setStartDate(new Date(e.target.value));
-                  }}
-                />
-              </div>
-              <div className="space-y-1">
-                <p className="opacity-70 text-sm">Fecha de fin</p>
-                <input
-                  className="h-10 px-2 w-40 rounded-md bg-dark-50 border 
-                  border-neutral-600 focus:outline-2 focus:outline-blue-600"
-                  type="date"
-                  id="endDate"
-                  value={endDate.toISOString().split("T")[0]}
-                  onChange={(e) => {
-                    setEndDate(new Date(e.target.value));
-                  }}
-                />
-              </div>
-            </div>
-            <div className="w-full max-w-[500px]">
-              <ExpensesPieChart
-                refreshTrigger={chartRefreshTrigger}
-                startDate={startDate}
-                endDate={endDate}
-              />
-            </div>
-          </div>
-        </div>
+    <div className="w-full max-w-6xl mx-auto px-5 md:px-10 lg:px-16 pt-6 md:pt-9 pb-32 min-h-screen">
+      <h1 className="text-[1.75rem] md:text-[2rem] font-bold tracking-[-0.02em] leading-tight mb-5">
+        Gastos por categoría
+      </h1>
+      <div className="grid grid-cols-2 sm:max-w-sm gap-3 mb-6">
+        <label>
+          <span className="block text-sm text-ink-muted mb-1.5">Desde</span>
+          <GlassInput
+            type="date"
+            value={startDate}
+            max={endDate}
+            onChange={(e) => setStartDate(e.target.value)}
+          />
+        </label>
+        <label>
+          <span className="block text-sm text-ink-muted mb-1.5">Hasta</span>
+          <GlassInput
+            type="date"
+            value={endDate}
+            min={startDate}
+            onChange={(e) => setEndDate(e.target.value)}
+          />
+        </label>
       </div>
-    </ThemeProvider>
+
+      {hasError ? (
+        <ErrorState
+          compact
+          message="No se pudieron cargar los gastos."
+          onRetry={reload}
+        />
+      ) : isLoading && categories.length === 0 ? (
+        <Skeleton height="h-13 md:h-16" />
+      ) : categories.length === 0 ? (
+        <EmptyState
+          compact
+          icon={<ReceiptText size={24} />}
+          title="Sin gastos en estas fechas"
+          description="Prueba con un periodo más largo."
+        />
+      ) : (
+        <>
+          <MonthStrip categories={categories} income={0} />
+          <div className="max-w-2xl mt-6">
+            <SpendingList categories={categories} />
+          </div>
+        </>
+      )}
+    </div>
   );
 }

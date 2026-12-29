@@ -1,103 +1,44 @@
-"use client";
-
-import { ArrowRight, BarChart3 } from "lucide-react";
+import MonthStrip from "@/app/components/MonthStrip";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import type { CSSProperties } from "react";
+
+// Made-up month, labelled as an example on the page.
+const EXAMPLE = [
+  { name: "Vivienda", value: 9500 },
+  { name: "Alimentación", value: 4820 },
+  { name: "Restaurantes", value: 2960 },
+  { name: "Transporte", value: 1740 },
+  { name: "Servicios", value: 1385 },
+  { name: "Ropa", value: 1150 },
+  { name: "Salud", value: 890 },
+  { name: "Ocio", value: 760 },
+];
 
 export default function SplashClient() {
   return (
-    <main className="relative min-h-screen bg-app flex items-center justify-center overflow-hidden font-(family-name:--font-outfit)">
-      {/* Ambient background orbs */}
-      <div
-        className="absolute inset-0 pointer-events-none select-none"
-        aria-hidden="true"
-      >
-        <div
-          className="absolute rounded-full"
-          style={{
-            width: 640,
-            height: 640,
-            top: "5%",
-            left: "10%",
-            background:
-              "radial-gradient(circle, oklch(0.79 0.155 210 / 0.13) 0%, transparent 65%)",
-            filter: "blur(8px)",
-          }}
-        />
-        <div
-          className="absolute rounded-full"
-          style={{
-            width: 520,
-            height: 520,
-            bottom: "8%",
-            right: "8%",
-            background:
-              "radial-gradient(circle, oklch(0.78 0.18 154 / 0.08) 0%, transparent 65%)",
-            filter: "blur(8px)",
-          }}
-        />
-        <div
-          className="absolute rounded-full"
-          style={{
-            width: 300,
-            height: 300,
-            top: "55%",
-            left: "55%",
-            background:
-              "radial-gradient(circle, oklch(0.72 0.21 17 / 0.05) 0%, transparent 65%)",
-            filter: "blur(8px)",
-          }}
-        />
+    <main className="min-h-screen flex flex-col justify-center gap-12 md:gap-16 py-16">
+      <div className="w-full max-w-6xl mx-auto px-5 md:px-10">
+        <h1 className="text-6xl md:text-8xl font-extrabold tracking-[-0.04em] leading-none">
+          finansia
+        </h1>
+        <p className="mt-5 text-xl md:text-2xl text-ink-muted">
+          Tus finanzas personales, con IA.
+        </p>
+        <Link
+          href="/sign-in"
+          className="inline-flex items-center gap-2 min-h-12 mt-8 px-6 rounded-lg text-base font-semibold
+            bg-accent text-on-accent hover:bg-accent/85 transition-colors"
+        >
+          Entrar
+          <ArrowRight size={18} strokeWidth={2.25} />
+        </Link>
       </div>
-
-      {/* Content */}
-      <div className="relative z-10 flex flex-col items-center gap-6 text-center px-6">
-        {/* Icon medallion */}
-        <div
-          className="splash-item"
-          style={{ "--delay": "0ms" } as CSSProperties}
-        >
-          <div className="w-16 h-16 rounded-2xl bg-surface border border-edge backdrop-blur-md flex items-center justify-center text-accent shadow-xl shadow-black/40">
-            <BarChart3 size={28} strokeWidth={1.5} />
-          </div>
-        </div>
-
-        {/* Title + tagline */}
-        <div
-          className="splash-item flex flex-col gap-2"
-          style={{ "--delay": "90ms" } as CSSProperties}
-        >
-          <h1 className="text-[3.25rem] font-bold text-ink tracking-tight leading-none">
-            Finansia
-          </h1>
-          <p className="text-base text-ink-muted">
-            Tus finanzas personales, con IA.
-          </p>
-        </div>
-
-        {/* CTA */}
-        <div
-          className="splash-item mt-1"
-          style={{ "--delay": "210ms" } as CSSProperties}
-        >
-          <Link
-            href="/sign-in"
-            className="inline-flex items-center gap-2 px-6 py-[11px] rounded-xl text-sm font-medium bg-accent-soft border border-accent-border text-accent-fg hover:bg-accent/30 hover:text-cyan-100 hover:border-cyan-400/50 transition-all"
-          >
-            Entrar <ArrowRight size={14} />
-          </Link>
-        </div>
-      </div>
-
-      <style>{`
-        .splash-item {
-          animation: splashFadeUp 0.75s calc(var(--delay, 0ms)) cubic-bezier(0.16, 1, 0.3, 1) both;
-        }
-        @keyframes splashFadeUp {
-          from { opacity: 0; transform: translateY(20px); }
-          to   { opacity: 1; transform: translateY(0);    }
-        }
-      `}</style>
+      <figure className="w-full max-w-6xl mx-auto px-5 md:px-10">
+        <MonthStrip categories={EXAMPLE} income={32500} />
+        <figcaption className="mt-3 text-sm text-ink-subtle">
+          Un mes de ejemplo: lo que entró, en qué se fue y lo que queda.
+        </figcaption>
+      </figure>
     </main>
   );
 }

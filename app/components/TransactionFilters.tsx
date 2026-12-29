@@ -1,9 +1,14 @@
 "use client";
 
-import { Search, X, Calendar, SlidersHorizontal, Loader2 } from "lucide-react";
+import { Search, X, SlidersHorizontal, Loader2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { GlassSelect } from "@/app/components/ui/glass";
+import {
+  GlassButton,
+  GlassInput,
+  GlassSegmented,
+  GlassSelect,
+} from "@/app/components/ui/glass";
 
 interface Category {
   id: string;
@@ -143,56 +148,42 @@ export default function TransactionFilters({
     : categories;
 
   return (
-    <div className="mb-4 space-y-2">
-      {/* Row 1 — Type filter pills */}
-      <div className="flex gap-1 bg-surface backdrop-blur-md border border-edge rounded-xl p-1">
-        {TYPE_OPTIONS.map(({ value, label }) => (
-          <button
-            key={value}
-            onClick={() => {
-              // Categories are type-scoped, so a category filter can't survive
-              // a switch to a different type.
-              if (value !== "all" && activeFilters.category) {
-                const params = new URLSearchParams(searchParams.toString());
-                params.delete("category");
-                params.delete("page");
-                params.set("type", value);
-                startTransition(() => router.push(`?${params.toString()}`));
-              } else {
-                updateFilter("type", value);
-              }
-            }}
-            className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-medium transition-all duration-200 cursor-pointer ${
-              (activeFilters.type || "all") === value
-                ? "bg-surface-strong text-ink shadow-inner shadow-black/20"
-                : "text-ink-faint hover:text-ink-muted hover:bg-surface"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+    <div className="mb-3 space-y-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <GlassSegmented
+          label="Tipo de movimiento"
+          className="w-full xl:w-auto"
+          value={activeFilters.type || "all"}
+          options={TYPE_OPTIONS}
+          onChange={(value) => {
+            // Categories are type-scoped, so a category filter can't survive
+            // a switch to a different type.
+            if (value !== "all" && activeFilters.category) {
+              const params = new URLSearchParams(searchParams.toString());
+              params.delete("category");
+              params.delete("page");
+              params.set("type", value);
+              startTransition(() => router.push(`?${params.toString()}`));
+            } else {
+              updateFilter("type", value);
+            }
+          }}
+        />
 
-      {/* Row 2 — Search + sort + controls */}
-      <div className="flex items-center gap-2">
         {/* Free-text search — always visible */}
-        <div className="relative flex-1 min-w-0">
-          {isPending ? (
-            <Loader2
-              size={13}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint animate-spin pointer-events-none"
-            />
-          ) : (
-            <Search
-              size={13}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint pointer-events-none"
-            />
-          )}
-          <input
+        <div className="relative grow basis-full sm:basis-60">
+          <GlassInput
             type="search"
             inputMode="search"
-            aria-label="Buscar transacciones"
-            placeholder="Buscar descripción, categoría o cuenta..."
+            aria-label="Buscar por descripción, categoría o cuenta"
+            placeholder="Buscar movimientos"
+            leadingIcon={
+              isPending ? (
+                <Loader2 size={18} className="animate-spin" />
+              ) : (
+                <Search size={18} />
+              )
+            }
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             onKeyDown={(e) => {
@@ -204,27 +195,25 @@ export default function TransactionFilters({
                 setSearchInput("");
               }
             }}
-            className="w-full h-9 bg-surface border border-edge rounded-lg pl-8 pr-8
-              text-sm text-ink-muted placeholder:text-ink-faint
-              focus:outline-none focus:border-accent-border hover:border-edge-strong transition-all
-              [&::-webkit-search-cancel-button]:appearance-none"
+            className="pr-11 [&::-webkit-search-cancel-button]:appearance-none"
           />
           {searchInput && (
             <button
               type="button"
               aria-label="Limpiar búsqueda"
               onClick={() => setSearchInput("")}
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded
-                text-ink-faint hover:text-ink-muted transition-colors cursor-pointer"
+              className="absolute right-0 top-0 h-11 w-11 flex items-center justify-center
+                text-ink-subtle hover:text-ink transition-colors cursor-pointer"
             >
-              <X size={13} />
+              <X size={18} />
             </button>
           )}
         </div>
 
         {/* Sort */}
-        <div className="w-36 shrink-0">
+        <div className="grow sm:grow-0 sm:w-42">
           <GlassSelect
+            aria-label="Ordenar"
             value={activeFilters.sort || "date_desc"}
             onChange={(e) => updateFilter("sort", e.target.value)}
           >
@@ -235,96 +224,82 @@ export default function TransactionFilters({
           </GlassSelect>
         </div>
 
-        {/* Clear */}
-        {hasActiveFilters && (
-          <button
-            onClick={clearAllFilters}
-            title="Limpiar filtros"
-            aria-label="Limpiar filtros"
-            className="shrink-0 flex items-center gap-1 px-2.5 py-2 text-xs text-ink-faint hover:text-ink-muted transition-colors cursor-pointer"
-          >
-            <X size={13} />
-          </button>
-        )}
-
         {/* Filters toggle */}
-        <button
+        <GlassButton
+          type="button"
+          variant="secondary"
           onClick={() => setShowFilters(!showFilters)}
           aria-expanded={showFilters}
-          className={`shrink-0 flex items-center gap-1.5 px-3 py-2 text-xs rounded-lg border transition-all cursor-pointer ${
-            showFilters
-              ? "bg-surface-strong border-edge-strong text-ink-muted"
-              : "bg-surface border-edge text-ink-subtle hover:bg-surface-strong hover:text-ink-muted"
-          }`}
+          className={showFilters ? "bg-surface-strong" : ""}
         >
-          <SlidersHorizontal size={13} />
+          <SlidersHorizontal size={16} />
           Filtros
           {advancedFilterCount > 0 && (
-            <span className="ml-0.5 min-w-4 px-1 rounded-full bg-accent-soft border border-accent-border text-accent text-[10px] leading-4 tabular-nums">
+            <span className="min-w-5 px-1 rounded-full bg-accent text-on-accent text-xs leading-5 tabular-nums">
               {advancedFilterCount}
             </span>
           )}
-        </button>
+        </GlassButton>
       </div>
 
       {/* Expandable panel — category, account, dates */}
       {showFilters && (
-        <div className="space-y-2 p-3 bg-surface backdrop-blur-md border border-edge rounded-xl">
-          {/* Category + Account */}
-          <div className="grid grid-cols-2 gap-2">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+          <label>
+            <span className="block text-sm text-ink-muted mb-1.5">Categoría</span>
             <GlassSelect
               value={activeFilters.category || "all"}
               onChange={(e) => updateFilter("category", e.target.value)}
             >
-              <option value="all">Categoría</option>
+              <option value="all">Todas</option>
               {filteredCategories.map((cat) => (
                 <option key={cat.id} value={cat.name}>
                   {cat.name}
                 </option>
               ))}
             </GlassSelect>
-
+          </label>
+          <label>
+            <span className="block text-sm text-ink-muted mb-1.5">Cuenta</span>
             <GlassSelect
               value={activeFilters.account || "all"}
               onChange={(e) => updateFilter("account", e.target.value)}
             >
-              <option value="all">Cuenta</option>
+              <option value="all">Todas</option>
               {accounts.map((account) => (
                 <option key={account.id} value={account.name}>
                   {account.name}
                 </option>
               ))}
             </GlassSelect>
-          </div>
-
-          {/* Date range */}
-          <div className="grid grid-cols-2 gap-2">
-            {(["startDate", "endDate"] as const).map((field) => (
-              <label key={field} className="space-y-1">
-                <span className="text-[11px] text-ink-faint ml-1">
-                  {field === "startDate" ? "Desde" : "Hasta"}
-                </span>
-                <div className="relative">
-                  <Calendar size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint pointer-events-none z-10" />
-                  <input
-                    type="date"
-                    value={activeFilters[field] || ""}
-                    max={
-                      field === "startDate" ? activeFilters.endDate : undefined
-                    }
-                    min={
-                      field === "endDate" ? activeFilters.startDate : undefined
-                    }
-                    onChange={(e) => updateFilter(field, e.target.value)}
-                    className="w-full h-9 pl-8 pr-2 bg-surface border border-edge rounded-lg
-                      text-sm text-ink-muted focus:outline-none focus:border-accent-border
-                      hover:border-edge-strong transition-all scheme-dark"
-                  />
-                </div>
-              </label>
-            ))}
-          </div>
+          </label>
+          {(["startDate", "endDate"] as const).map((field) => (
+            <label key={field}>
+              <span className="block text-sm text-ink-muted mb-1.5">
+                {field === "startDate" ? "Desde" : "Hasta"}
+              </span>
+              <GlassInput
+                type="date"
+                value={activeFilters[field] || ""}
+                max={field === "startDate" ? activeFilters.endDate : undefined}
+                min={field === "endDate" ? activeFilters.startDate : undefined}
+                onChange={(e) => updateFilter(field, e.target.value)}
+              />
+            </label>
+          ))}
         </div>
+      )}
+
+      {hasActiveFilters && (
+        <GlassButton
+          type="button"
+          variant="ghost"
+          onClick={clearAllFilters}
+          className="-ml-4"
+        >
+          <X size={16} />
+          Limpiar filtros
+        </GlassButton>
       )}
     </div>
   );

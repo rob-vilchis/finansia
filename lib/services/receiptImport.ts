@@ -186,7 +186,7 @@ export async function ingestReceipt(
       })
       .from(categories)
       .where(and(eq(categories.userId, userId), eq(categories.type, "expense")));
-    const categoryNames = userCategories.map((c) => c.name);
+    const categoryNames = [...new Set(userCategories.map((c) => c.name))];
     const categoryList = userCategories
       .map((c) => `- ${c.name}${c.description ? `: ${c.description}` : ""}`)
       .join("\n");
@@ -222,10 +222,20 @@ export async function ingestReceipt(
             }),
           )
           .nullable(),
-        categoryName: (categoryNames.length
-          ? z.enum(categoryNames as [string, ...string[]])
-          : z.string()
-        ).nullable(),
+        // An unknown category becomes null (the charge keeps its category)
+        // instead of rejecting the whole receipt.
+        categoryName: z.preprocess(
+          (value) => {
+            if (typeof value !== "string") return value;
+            if (categoryNames.includes(value)) return value;
+            const trimmed = value.replace(/\s+/g, " ").trim();
+            return categoryNames.find((n) => n.replace(/\s+/g, " ").trim() === trimmed) ?? null;
+          },
+          (categoryNames.length
+            ? z.enum(categoryNames as [string, ...string[]])
+            : z.string()
+          ).nullable(),
+        ),
       }),
     });
 

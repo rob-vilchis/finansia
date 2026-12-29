@@ -40,13 +40,13 @@ export function useCopy(successMessage: string) {
 export function CopyField({ label, value, onCopy }: { label: string; value: string; onCopy: (v: string) => void }) {
   return (
     <div className="space-y-1.5">
-      <p className="text-xs text-ink-subtle">{label}</p>
-      <div className="flex items-center gap-2">
-        <code className="flex-1 min-w-0 truncate px-3 py-2 rounded-lg bg-surface-strong border border-edge-strong text-sm text-ink select-all">
+      <p className="text-sm text-ink-subtle">{label}</p>
+      <div className="flex gap-2">
+        <code className="flex-1 min-w-0 truncate px-3 py-2 rounded-lg bg-app border border-edge text-sm text-ink select-all leading-6">
           {value}
         </code>
-        <GlassButton variant="secondary" onClick={() => onCopy(value)} className="flex items-center gap-2 shrink-0">
-          <Copy size={14} />
+        <GlassButton variant="secondary" onClick={() => onCopy(value)} className="shrink-0">
+          <Copy size={16} />
           Copiar
         </GlassButton>
       </div>
@@ -54,20 +54,33 @@ export function CopyField({ label, value, onCopy }: { label: string; value: stri
   );
 }
 
-/** Page header for every integration, with a link back to the section. */
-export function IntegrationHeader({ title, children }: { title: string; children?: ReactNode }) {
+/** Page layout for every integration, with a link back to the section. */
+export function IntegrationPage({
+  title,
+  intro,
+  children,
+}: {
+  title: string;
+  intro: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <header>
-      <Link
-        href="/integraciones"
-        className="inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-[0.22em] text-accent-fg hover:text-accent transition-colors"
-      >
-        <ChevronLeft size={12} />
-        Integraciones
-      </Link>
-      <h1 className="mt-1.5 text-3xl md:text-4xl font-bold tracking-tight text-ink leading-none">{title}</h1>
-      {children && <p className="mt-3 text-sm text-ink-subtle">{children}</p>}
-    </header>
+    <div className="w-full max-w-3xl mx-auto px-5 md:px-10 pt-6 md:pt-9 pb-32 min-h-screen">
+      <div className="space-y-9">
+        <header>
+          <Link
+            href="/integraciones"
+            className="-ml-1 inline-flex h-11 items-center gap-1 text-accent hover:underline"
+          >
+            <ChevronLeft size={18} strokeWidth={1.75} />
+            Integraciones
+          </Link>
+          <h1 className="text-[1.75rem] md:text-[2rem] font-bold tracking-[-0.02em] leading-tight">{title}</h1>
+          <p className="mt-2 text-ink-muted text-pretty">{intro}</p>
+        </header>
+        {children}
+      </div>
+    </div>
   );
 }
 
@@ -127,43 +140,38 @@ export function TokenCard({
   return (
     <GlassCard className="p-5 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft border border-accent-border">
-            <KeyRound size={16} className="text-accent" />
-          </div>
-          <div>
-            <p className="text-sm font-medium text-ink">{token ? "Token activo" : "Sin token"}</p>
-            <p className="text-xs text-ink-subtle">
-              {token
-                ? `${token.tokenPrefix}… · ${
-                    token.lastUsedAt ? `último uso ${formatDateTime(token.lastUsedAt)}` : "aún sin usar"
-                  }`
-                : "Genera un token para conectar tu teléfono o tu Gmail."}
-            </p>
-          </div>
+        <div>
+          <p className="font-semibold text-ink">{token ? "Token activo" : "Sin token"}</p>
+          <p className="text-sm text-ink-subtle">
+            {token
+              ? `${token.tokenPrefix}… · ${
+                  token.lastUsedAt ? `último uso ${formatDateTime(token.lastUsedAt)}` : "aún sin usar"
+                }`
+              : "Genera un token para conectar tu teléfono o tu Gmail."}
+          </p>
         </div>
         <div className="flex gap-2">
           {token && (
-            <GlassButton variant="danger" onClick={handleRevoke} disabled={busy} className="flex items-center gap-2">
-              <Trash2 size={14} />
+            <GlassButton variant="danger" onClick={handleRevoke} disabled={busy}>
+              <Trash2 size={16} />
               Revocar
             </GlassButton>
           )}
-          <GlassButton onClick={handleGenerate} disabled={busy} className="flex items-center gap-2">
-            <KeyRound size={14} />
+          <GlassButton onClick={handleGenerate} disabled={busy}>
+            <KeyRound size={16} />
             {token ? "Generar otro" : "Generar token"}
           </GlassButton>
         </div>
       </div>
 
-      <p className="text-xs text-ink-faint">
-        Es el mismo token para MacroDroid y para el script de Gmail. Si generas otro, el anterior deja de funcionar
-        y tienes que actualizarlo en los dos.
+      <p className="text-sm text-ink-subtle text-pretty">
+        Es el mismo token para MacroDroid y para el script de Gmail. Si generas otro, el anterior deja de funcionar y
+        tienes que actualizarlo en los dos.
       </p>
 
       {plainToken && (
         <div className="space-y-3 pt-4 border-t border-edge-soft">
-          <p className="text-xs text-warn">Copia el token ahora: por seguridad no se vuelve a mostrar.</p>
+          <p className="text-sm text-warn">Copia el token ahora: por seguridad no se vuelve a mostrar.</p>
           <CopyField label="Encabezado Authorization" value={`Bearer ${plainToken}`} onCopy={copy} />
         </div>
       )}

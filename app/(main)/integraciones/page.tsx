@@ -1,4 +1,3 @@
-import { GlassCard } from "@/app/components/ui/glass";
 import { getNotificationToken } from "@/lib/services/notificationImport";
 import { getRecentReceipts } from "@/lib/services/receiptImport";
 import { getLinkByUserId } from "@/lib/services/telegram";
@@ -57,34 +56,33 @@ export default async function IntegrationsPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-app font-(family-name:--font-outfit) w-full px-5 md:px-10 py-8 pb-28">
-      <div className="w-full max-w-2xl mx-auto space-y-6">
+    <div className="w-full max-w-3xl mx-auto px-5 md:px-10 pt-6 md:pt-9 pb-32 min-h-screen">
+      <div className="space-y-9">
         <header>
-          <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-ink leading-none">Integraciones</h1>
-          <p className="mt-3 text-sm text-ink-subtle">
+          <h1 className="text-[1.75rem] md:text-[2rem] font-bold tracking-[-0.02em] leading-tight">Integraciones</h1>
+          <p className="mt-2 text-ink-muted text-pretty">
             Conecta Finansia con tus otras apps para registrar y ordenar tus movimientos sin escribirlos.
           </p>
         </header>
 
-        <GlassCard className="divide-y divide-edge-soft">
+        <ul className="border-t border-edge-soft">
           {integrations.map(({ href, title, description, icon: Icon, status, active }) => (
-            <Link
-              key={href}
-              href={href}
-              className="p-4 flex items-center gap-4 hover:bg-surface-hover transition-colors first:rounded-t-xl last:rounded-b-xl"
-            >
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-soft border border-accent-border">
-                <Icon size={16} className="text-accent" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-ink">{title}</p>
-                <p className="text-xs text-ink-subtle">{description}</p>
-                <p className={cn("mt-1 text-[11px]", active ? "text-income" : "text-ink-faint")}>{status}</p>
-              </div>
-              <ChevronRight size={16} className="text-ink-faint shrink-0" />
-            </Link>
+            <li key={href} className="border-b border-edge-soft">
+              <Link
+                href={href}
+                className="py-4 flex items-center gap-4 transition-colors hover:bg-surface -mx-3 px-3 rounded-lg"
+              >
+                <Icon size={20} strokeWidth={1.75} className="shrink-0 text-ink-muted" />
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-ink">{title}</p>
+                  <p className="text-sm text-ink-subtle text-pretty">{description}</p>
+                  <p className={cn("mt-1 text-sm", active ? "text-income" : "text-ink-subtle")}>{status}</p>
+                </div>
+                <ChevronRight size={18} strokeWidth={1.75} className="shrink-0 text-ink-subtle" />
+              </Link>
+            </li>
           ))}
-        </GlassCard>
+        </ul>
       </div>
     </div>
   );

@@ -1,6 +1,8 @@
 "use client";
 
 import { Goal } from "@/lib/services/goals";
+import { formatMXN } from "@/lib/format";
+import { Meter } from "./ui/glass";
 
 interface GoalCardProps {
   goal: Goal;
@@ -8,55 +10,38 @@ interface GoalCardProps {
 }
 
 function formatDate(date: Date | string): string {
-  if (typeof date === "string" && /^\d{4}-\d{2}-\d{2}/.test(date)) {
-    const [year, month, day] = date.split("T")[0].split("-");
-    return `${day}/${month}/${year}`;
-  }
-  const d = new Date(date);
-  const day = String(d.getUTCDate()).padStart(2, "0");
-  const month = String(d.getUTCMonth() + 1).padStart(2, "0");
-  const year = d.getUTCFullYear();
-  return `${day}/${month}/${year}`;
+  // Target dates are calendar days: read them in UTC so they don't shift.
+  return new Date(date).toLocaleDateString("es-MX", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 }
 
 export default function GoalCard({ goal, onEdit }: GoalCardProps) {
-  const progress = Math.min(
-    (Math.max(Number(goal.currentAmount), 0) / Number(goal.targetAmount)) * 100,
-    100
-  );
+  const current = Number(goal.currentAmount);
+  const target = Number(goal.targetAmount);
 
   return (
-    <div
+    <button
+      type="button"
       onClick={() => onEdit(goal)}
-      className="p-4 cursor-pointer bg-white/6 backdrop-blur-md border border-white/10
-        rounded-xl hover:bg-white/10 hover:border-white/20 transition-all"
+      className="block w-full py-3 text-left rounded-lg hover:bg-surface transition-colors cursor-pointer"
     >
-      <div className="flex justify-between items-start mb-3">
-        <h3 className="text-sm font-medium text-white/80">{goal.name}</h3>
-        {goal.targetDate && (
-          <span className="text-xs text-white/30 shrink-0 ml-2">
-            {formatDate(new Date(goal.targetDate))}
-          </span>
-        )}
-      </div>
-
-      <div className="space-y-2">
-        <div className="flex justify-between items-center">
-          <span className="text-xs text-white/30 font-mono tabular-nums">
-            ${goal.currentAmount}
-          </span>
-          <span className="text-xs text-white/30 font-mono tabular-nums">
-            ${goal.targetAmount}
-          </span>
-        </div>
-        {/* Glass progress bar */}
-        <div className="h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
-          <div
-            className="h-full bg-cyan-400/70 rounded-full transition-all duration-500"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
-      </div>
-    </div>
+      <span className="flex flex-wrap items-baseline justify-between gap-x-4 mb-2">
+        <span className="font-medium">{goal.name}</span>
+        <span className="tabular-nums">
+          {formatMXN(current)}{" "}
+          <span className="text-ink-subtle">de {formatMXN(target)}</span>
+        </span>
+      </span>
+      <Meter value={current} max={target} label={`Avance de ${goal.name}`} />
+      {goal.targetDate && (
+        <span className="block mt-1.5 text-sm text-ink-subtle">
+          Para el {formatDate(goal.targetDate)}
+        </span>
+      )}
+    </button>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import AccountCard from "./AccountCard";
+import AccountCard, { AccountsTotal } from "./AccountCard";
 import AccountDialog from "./AccountDialog";
 import { Account } from "@/app/(main)/data/DataDashboard";
 import { useToast } from "./GenericToast";
@@ -51,16 +51,15 @@ export default function AccountsList({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-        {accounts.map((account) => (
-          <AccountCard
-            key={account.id}
-            account={account}
-            onEdit={setEditingAccount}
-          />
-        ))}
-      </div>
+    <div className="max-w-2xl">
+      {accounts.map((account) => (
+        <AccountCard
+          key={account.id}
+          account={account}
+          onEdit={setEditingAccount}
+        />
+      ))}
+      <AccountsTotal accounts={accounts} />
       {editingAccount && (
         <AccountDialog
           open={!!editingAccount}

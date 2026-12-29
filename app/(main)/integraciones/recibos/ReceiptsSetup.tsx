@@ -1,20 +1,19 @@
 "use client";
 
 import { getReceiptsAction, type ReceiptRow } from "@/app/actions/receipts";
-import { GlassButton, GlassCard, SectionHeading } from "@/app/components/ui/glass";
+import { GlassButton, SectionHeading } from "@/app/components/ui/glass";
+import { formatMovement } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { Copy, ReceiptText, RefreshCw } from "lucide-react";
+import { Copy, RefreshCw } from "lucide-react";
 import { useState } from "react";
-import { formatDateTime, IntegrationHeader, TokenCard, type TokenInfo, useCopy } from "../shared";
-
-const mxn = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
+import { formatDateTime, IntegrationPage, TokenCard, type TokenInfo, useCopy } from "../shared";
 
 const statusStyles: Record<string, { label: string; className: string }> = {
-  matched: { label: "Aplicado", className: "text-income bg-income-soft border-income-border" },
-  pending: { label: "Esperando cargo", className: "text-accent bg-accent-soft border-accent-border" },
-  cancelled: { label: "Cancelado", className: "text-ink-muted bg-surface-strong border-edge" },
-  ignored: { label: "Ignorado", className: "text-ink-subtle bg-surface border-edge-soft" },
-  error: { label: "Error", className: "text-expense bg-expense-soft border-expense-border" },
+  matched: { label: "Aplicado", className: "text-income" },
+  pending: { label: "Esperando cargo", className: "text-accent" },
+  cancelled: { label: "Cancelado", className: "text-ink-muted" },
+  ignored: { label: "Ignorado", className: "text-ink-subtle" },
+  error: { label: "Error", className: "text-expense" },
 };
 
 const sourceLabel: Record<string, string> = { rappi: "Rappi", amazon: "Amazon" };
@@ -84,13 +83,10 @@ export default function ReceiptsSetup({
   };
 
   return (
-    <div className="min-h-screen bg-app font-(family-name:--font-outfit) w-full px-5 md:px-10 py-8 pb-28">
-      <div className="w-full max-w-2xl mx-auto space-y-6">
-        <IntegrationHeader title="Recibos de compras">
-          Usa los correos de Rappi y Amazon para ponerle nombre y categoría a esos cargos, por ejemplo «Rappi ·
-          Cruasan Bakery» en lugar de «RAPPI».
-        </IntegrationHeader>
-
+    <IntegrationPage
+      title="Recibos de compras"
+      intro="Usa los correos de Rappi y Amazon para ponerle nombre y categoría a esos cargos, por ejemplo «Rappi · Cruasan Bakery» en lugar de «RAPPI»."
+    >
         <TokenCard
           initialToken={initialToken}
           endpoint={endpoint}
@@ -100,8 +96,8 @@ export default function ReceiptsSetup({
 
         <section className="space-y-3">
           <SectionHeading>Conecta tu Gmail</SectionHeading>
-          <GlassCard className="p-5 space-y-4">
-            <ol className="space-y-3 text-sm text-ink-muted list-decimal pl-5 marker:text-accent-fg">
+          <div className="space-y-5">
+            <ol className="space-y-3 max-w-[70ch] text-ink-muted list-decimal pl-6 marker:text-ink marker:font-semibold">
               <li>
                 Abre{" "}
                 <a
@@ -137,7 +133,7 @@ export default function ReceiptsSetup({
             </ol>
 
             <div className="relative">
-              <pre className="max-h-72 overflow-auto rounded-lg bg-surface-strong border border-edge-strong p-3 text-xs text-ink-muted">
+              <pre className="max-h-72 overflow-auto rounded-lg bg-app border border-edge p-4 pt-14 text-sm leading-6 text-ink-muted">
                 <code>{script}</code>
               </pre>
               <GlassButton
@@ -150,14 +146,14 @@ export default function ReceiptsSetup({
               </GlassButton>
             </div>
 
-            <p className="text-xs text-ink-faint">
+            <p className="max-w-[70ch] text-sm text-ink-subtle text-pretty">
               Finansia no crea movimientos con los recibos: espera el cargo que llega por notificación o que ya
               registraste, con el mismo monto y cerca en tiempo, y lo renombra y clasifica. Solo guarda la tienda, los
               productos, el total y la hora; nunca tu dirección ni el nombre del repartidor. Para Amazon, los correos
               de tus pedidos tienen que llegar a este Gmail; Amazon cobra cuando envía cada paquete, así que un
               pedido dividido en varios envíos puede no empatar.
             </p>
-          </GlassCard>
+          </div>
         </section>
 
         <section className="space-y-3">
@@ -169,21 +165,18 @@ export default function ReceiptsSetup({
             </GlassButton>
           </div>
           {receipts.length === 0 ? (
-            <GlassCard className="p-5 flex items-center gap-3">
-              <ReceiptText size={16} className="text-ink-faint" />
-              <p className="text-sm text-ink-subtle">Todavía no llega ningún recibo.</p>
-            </GlassCard>
+            <p className="py-3 text-ink-subtle">Todavía no llega ningún recibo.</p>
           ) : (
-            <GlassCard className="divide-y divide-edge-soft">
+            <ul className="border-t border-edge-soft">
               {receipts.map((r) => {
                 const style = statusStyles[r.status] ?? statusStyles.ignored;
                 const title =
                   r.transactionDescription ?? r.shortDescription ?? r.merchant ?? sourceLabel[r.source] ?? "Recibo";
                 return (
-                  <div key={r.id} className="p-4 flex items-start justify-between gap-3">
+                  <li key={r.id} className="py-3 flex items-start justify-between gap-4 border-b border-edge-soft">
                     <div className="min-w-0">
-                      <p className="text-sm text-ink truncate">{title}</p>
-                      <p className="text-xs text-ink-subtle truncate">
+                      <p className="font-medium truncate">{title}</p>
+                      <p className="text-sm text-ink-subtle truncate">
                         {formatDateTime(r.chargedAt ?? r.receivedAt)}
                         {` · ${sourceLabel[r.source] ?? r.source}`}
                         {r.reason ? ` · ${r.reason}` : ""}
@@ -191,21 +184,16 @@ export default function ReceiptsSetup({
                     </div>
                     <div className="flex flex-col items-end gap-1 shrink-0">
                       {r.total && (
-                        <span className="text-sm font-medium text-expense">
-                          −{mxn.format(Math.abs(Number(r.total)))}
-                        </span>
+                        <span className="font-semibold tabular-nums text-ink">{formatMovement(r.total, "expense")}</span>
                       )}
-                      <span className={cn("text-[11px] px-2 py-0.5 rounded-full border", style.className)}>
-                        {style.label}
-                      </span>
+                      <span className={cn("text-sm", style.className)}>{style.label}</span>
                     </div>
-                  </div>
+                  </li>
                 );
               })}
-            </GlassCard>
+            </ul>
           )}
         </section>
-      </div>
-    </div>
+    </IntegrationPage>
   );
 }
