@@ -3,17 +3,18 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Wallet } from "lucide-react";
-import AccountCard from "./AccountCard";
+import AccountCard, { AccountsTotal } from "./AccountCard";
 import AccountDialog from "./AccountDialog";
 import { Account } from "@/app/(main)/data/DataDashboard";
 import { useToast } from "./GenericToast";
+import { Skeleton } from "./LoadingSkeleton";
 import { EmptyState, ErrorState } from "./ui/states";
 
-interface AccountsListProps {
-  onAccountAdded: () => void;
-}
-
-export default function AccountsList({ onAccountAdded }: AccountsListProps) {
+export default function HomeAccountsList({
+  refreshKey,
+}: {
+  refreshKey: number;
+}) {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -69,16 +70,13 @@ export default function AccountsList({ onAccountAdded }: AccountsListProps) {
 
   useEffect(() => {
     fetchAccounts();
-  }, [onAccountAdded]);
+  }, [refreshKey]);
 
-  if (loading) {
+  if (loading && accounts.length === 0) {
     return (
-      <div className="flex flex-wrap gap-3">
+      <div className="space-y-6 pt-5">
         {[1, 2, 3].map((i) => (
-          <div
-            key={i}
-            className="w-40 h-24 bg-white/5 rounded-xl animate-pulse"
-          />
+          <Skeleton key={i} />
         ))}
       </div>
     );
@@ -104,7 +102,7 @@ export default function AccountsList({ onAccountAdded }: AccountsListProps) {
         action={
           <Link
             href="/data?tab=accounts"
-            className="px-4 py-2 rounded-lg text-sm font-medium transition-all bg-surface border border-edge text-ink-muted hover:bg-surface-strong hover:text-ink hover:border-edge-strong"
+            className="inline-flex items-center min-h-11 font-semibold text-accent hover:underline underline-offset-4"
           >
             Ir a cuentas
           </Link>
@@ -114,16 +112,15 @@ export default function AccountsList({ onAccountAdded }: AccountsListProps) {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-4">
-        {accounts.map((account) => (
-          <AccountCard
-            key={account.id}
-            account={account}
-            onEdit={setEditingAccount}
-          />
-        ))}
-      </div>
+    <div className="mt-1">
+      {accounts.map((account) => (
+        <AccountCard
+          key={account.id}
+          account={account}
+          onEdit={setEditingAccount}
+        />
+      ))}
+      <AccountsTotal accounts={accounts} />
       {editingAccount && (
         <AccountDialog
           open={!!editingAccount}

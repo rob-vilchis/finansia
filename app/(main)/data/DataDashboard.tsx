@@ -3,7 +3,6 @@
 import { Tabs } from "@radix-ui/themes";
 import {
   AlertCircle,
-  ArrowRight,
   Loader2,
   Plus,
   ReceiptText,
@@ -20,15 +19,18 @@ import { useToast } from "@/app/components/GenericToast";
 import GoalsList from "@/app/components/GoalsList";
 import NewAccountDialog from "@/app/components/NewAccountDialog";
 import NewTransactionDialog from "@/app/components/NewTransactionDialog";
-import TransactionCard from "@/app/components/TransactionCard";
+import TransactionCard, {
+  TransactionGroupHeading,
+} from "@/app/components/TransactionCard";
 import TransactionDialog from "@/app/components/TransactionDialog";
 import TransactionFilters, {
   hasAnyFilter,
   type ActiveFilters,
 } from "@/app/components/TransactionFilters";
 import UploadStatementDialog from "@/app/components/UploadStatementDialog";
-import { GlassButton, GlassSegmented } from "@/app/components/ui/glass";
+import { GlassButton, UnderlineTabs } from "@/app/components/ui/glass";
 import { EmptyState } from "@/app/components/ui/states";
+import { formatMXN } from "@/lib/format";
 import { Goal } from "@/lib/services/goals";
 
 export interface Transaction {
@@ -103,6 +105,7 @@ export default function DataDashboard({
   const [dialogOpen, setNewTransactionDialogOpen] = useState(false);
   const [statementDialogOpen, setStatementDialogOpen] = useState(false);
   const [accountDialogOpen, setAccountDialogOpen] = useState(false);
+  const [goalDialogOpen, setGoalDialogOpen] = useState(false);
   const [transactionDialogOpen, setTransactionDialogOpen] = useState(false);
   const [selectedTransaction, setSelectedTransaction] =
     useState<Transaction | null>(null);
@@ -204,13 +207,72 @@ export default function DataDashboard({
     setAccountDialogOpen(false);
   }, []);
 
+  // A day's total is only true when every movement of that day is on screen.
+  const isWholeDay = (index: number, count: number) => {
+    const sort = activeFilters.sort || "date_desc";
+    if (hasAnyFilter(activeFilters) || !sort.startsWith("date")) return false;
+    if (index === 0 && currentPage > 1) return false;
+    if (index === count - 1 && currentPage < totalPages) return false;
+    return true;
+  };
+
+  const spentLabel = (dayTransactions: Transaction[]) => {
+    const spent = dayTransactions
+      .filter((t) => t.type === "expense")
+      .reduce((sum, t) => sum + Number(t.amount), 0);
+    return spent > 0 ? `Gastaste ${formatMXN(spent, true)}` : undefined;
+  };
+
+  const goToPage = (page: number) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("page", String(page));
+    router.push(`?${params.toString()}`);
+  };
+
   return (
-    <div className="flex justify-center container mx-auto px-8 pt-4 pb-28 min-h-screen">
-      <main className="flex flex-col w-full max-w-[680px]">
-        <div className="grow">
-          {/* Glass tab bar */}
-          <div className="mb-4">
-            <GlassSegmented
+    <div className="w-full max-w-6xl mx-auto px-5 md:px-10 lg:px-16 pt-6 md:pt-9 pb-32 min-h-screen">
+      <main>
+        <div>
+          <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 min-h-11 mb-3">
+            <h1 className="text-[1.75rem] md:text-[2rem] font-bold tracking-[-0.02em] leading-tight">
+              Datos
+            </h1>
+            <div className="flex flex-wrap gap-2.5">
+              {activeTab === "transactions" && (
+                <>
+                  <GlassButton
+                    variant="secondary"
+                    onClick={() => setStatementDialogOpen(true)}
+                  >
+                    <Upload size={18} />
+                    <span>
+                      Subir estado
+                      <span className="hidden sm:inline"> de cuenta</span>
+                    </span>
+                  </GlassButton>
+                  <AddButton
+                    label="Agregar"
+                    onClick={() => setNewTransactionDialogOpen(true)}
+                  />
+                </>
+              )}
+              {activeTab === "goals" && (
+                <AddButton
+                  label="Nueva meta"
+                  onClick={() => setGoalDialogOpen(true)}
+                />
+              )}
+              {activeTab === "accounts" && (
+                <AddButton
+                  label="Nueva cuenta"
+                  onClick={() => setAccountDialogOpen(true)}
+                />
+              )}
+            </div>
+          </header>
+
+          <div className="mb-5">
+            <UnderlineTabs
               value={activeTab}
               onChange={(v) => router.push(`?${createQueryString("tab", v)}`)}
               options={TAB_OPTIONS}
@@ -220,28 +282,19 @@ export default function DataDashboard({
           {/* Tabs content — Radix used only for accessible panel semantics */}
           <Tabs.Root value={activeTab}>
             <Tabs.Content value="goals">
-              <GoalsList goals={goals} />
+              <GoalsList
+                goals={goals}
+                isCreating={goalDialogOpen}
+                onCreatingChange={setGoalDialogOpen}
+              />
             </Tabs.Content>
 
             <Tabs.Content value="accounts">
-              <div className="flex mb-8 gap-3 items-center justify-between">
-                <h1 className="text-2xl font-bold text-ink">Cuentas</h1>
-                <AddButton onClick={() => setAccountDialogOpen(true)} />
-              </div>
               {accounts.length === 0 ? (
                 <EmptyState
                   icon={<Wallet size={24} />}
                   title="No hay cuentas"
                   description="Agrega tu primera cuenta para registrar transacciones y saldos."
-                  action={
-                    <GlassButton
-                      onClick={() => setAccountDialogOpen(true)}
-                      className="flex items-center gap-2"
-                    >
-                      <Plus size={16} />
-                      Crear cuenta
-                    </GlassButton>
-                  }
                 />
               ) : (
                 <AccountsList
@@ -252,25 +305,13 @@ export default function DataDashboard({
             </Tabs.Content>
 
             <Tabs.Content value="transactions">
-              <div className="flex gap-3 items-center justify-between mb-2">
-                <h1 className="text-2xl font-bold text-ink">Transacciones</h1>
-                <div className="flex items-center gap-2">
-                  <button
-                    className="text-ink-subtle hover:text-ink-muted hover:bg-surface rounded-lg p-2 transition-all cursor-pointer"
-                    onClick={() => setStatementDialogOpen(true)}
-                  >
-                    <Upload className="w-5 h-5" />
-                  </button>
-                  <AddButton
-                    onClick={() => setNewTransactionDialogOpen(true)}
-                  />
-                </div>
-              </div>
-
               {pendingStatements.length > 0 && (
-                <div className="flex items-center gap-3 w-full bg-accent-soft border border-accent-border rounded-xl px-4 py-3 mb-3">
-                  <Loader2 className="w-4 h-4 text-accent opacity-70 animate-spin shrink-0" />
-                  <span className="text-sm text-accent font-medium flex-1">
+                <div
+                  role="status"
+                  className="flex items-center gap-3 min-h-12 bg-surface rounded-lg px-4 py-2.5 mb-3"
+                >
+                  <Loader2 size={20} className="text-accent animate-spin shrink-0" />
+                  <span className="font-medium">
                     Procesando estado de cuenta
                   </span>
                 </div>
@@ -279,23 +320,22 @@ export default function DataDashboard({
               {unverifiedTransactions.length > 0 && (
                 <Link
                   href="/data/review"
-                  className="flex items-center gap-3 w-full bg-accent-soft border border-accent-border
-                   rounded-xl px-4 py-3 mb-3 hover:bg-accent/10 transition-colors group"
+                  className="flex items-center gap-3 min-h-12 bg-surface rounded-lg px-4 py-2.5 mb-4 hover:bg-surface-strong transition-colors"
                 >
-                  <AlertCircle className="w-4 h-4 text-cyan-200 shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm text-cyan-200 font-medium">
+                  <AlertCircle size={20} className="text-accent shrink-0" />
+                  <span className="flex-1 min-w-0">
+                    <span className="font-semibold">
                       {unverifiedTransactions.length}{" "}
                       {unverifiedTransactions.length !== 1
                         ? "transacciones"
                         : "transacción"}{" "}
                       sin clasificar
-                    </p>
-                    <p className="text-xs text-cyan-200/60 mt-0.5">
-                      Importadas desde estado de cuenta — requieren revisión
-                    </p>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-cyan-200/60 group-hover:text-cyan-200 group-hover:translate-x-0.5 transition-all shrink-0" />
+                    </span>{" "}
+                    <span className="hidden sm:inline text-ink-muted">
+                      de tus estados de cuenta
+                    </span>
+                  </span>
+                  <span className="font-semibold text-accent">Revisar</span>
                 </Link>
               )}
 
@@ -305,7 +345,7 @@ export default function DataDashboard({
                 activeFilters={activeFilters}
               />
 
-              <div className="grid gap-4 mx-auto">
+              <div>
                 {transactions.length === 0 ? (
                   hasAnyFilter(activeFilters) ? (
                     <EmptyState
@@ -336,7 +376,6 @@ export default function DataDashboard({
                       action={
                         <GlassButton
                           onClick={() => setNewTransactionDialogOpen(true)}
-                          className="flex items-center gap-2"
                         >
                           <Plus size={16} />
                           Nueva transacción
@@ -346,43 +385,33 @@ export default function DataDashboard({
                   )
                 ) : (
                   Object.entries(groupTransactionsByDay(transactions)).map(
-                    ([day, dayTransactions]) => (
-                      <div key={day}>
-                        <div className="flex items-center gap-3 mb-2 mt-4 first:mt-1">
-                          <span className="text-[10px] text-ink-faint uppercase tracking-widest font-semibold shrink-0">
-                            {day}
-                          </span>
-                          <div className="flex-1 h-px bg-edge-soft" />
-                          {/* <span className="text-[10px] text-ink-faint/70 bg-surface-strong border border-edge-soft px-1.5 py-0.5 rounded-full shrink-0 tabular-nums">
-                            {dayTransactions.length}
-                          </span> */}
-                        </div>
-                        <div className="space-y-2">
-                          {dayTransactions.map((transaction) => (
-                            <div
-                              key={transaction.id}
-                              onClick={() => {
-                                setSelectedTransaction(transaction);
-                                setTransactionDialogOpen(true);
-                              }}
-                            >
-                              <TransactionCard
-                                description={transaction.description}
-                                date={transaction.date}
-                                amount={transaction.amount}
-                                categoryName={transaction.categoryName}
-                                type={transaction.type}
-                                sourceAccountName={
-                                  transaction.sourceAccountName
-                                }
-                                targetAccountName={
-                                  transaction.targetAccountName
-                                }
-                              />
-                            </div>
-                          ))}
-                        </div>
-                      </div>
+                    ([day, dayTransactions], index, days) => (
+                      <section key={day}>
+                        <TransactionGroupHeading
+                          title={day}
+                          detail={
+                            isWholeDay(index, days.length)
+                              ? spentLabel(dayTransactions)
+                              : undefined
+                          }
+                        />
+                        {dayTransactions.map((transaction) => (
+                          <TransactionCard
+                            key={transaction.id}
+                            description={transaction.description}
+                            date={transaction.date}
+                            amount={transaction.amount}
+                            categoryName={transaction.categoryName}
+                            type={transaction.type}
+                            sourceAccountName={transaction.sourceAccountName}
+                            targetAccountName={transaction.targetAccountName}
+                            onClick={() => {
+                              setSelectedTransaction(transaction);
+                              setTransactionDialogOpen(true);
+                            }}
+                          />
+                        ))}
+                      </section>
                     )
                   )
                 )}
@@ -390,50 +419,35 @@ export default function DataDashboard({
 
               {/* Pagination */}
               {totalCount > 0 && (
-                <div className="mt-6 pb-6 space-y-3">
-                  {totalPages > 1 && (
-                    <div className="flex items-center justify-center gap-3">
-                      {currentPage > 1 && (
-                        <GlassButton
-                          variant="secondary"
-                          className="px-4 py-1.5 text-xs"
-                          onClick={() => {
-                            const params = new URLSearchParams(
-                              searchParams.toString()
-                            );
-                            params.set("page", String(currentPage - 1));
-                            router.push(`?${params.toString()}`);
-                          }}
-                        >
-                          ← Anterior
-                        </GlassButton>
-                      )}
-                      <span className="text-sm text-ink-faint tabular-nums min-w-[52px] text-center">
-                        {currentPage}{" "}
-                        <span className="text-ink-faint/40">/</span>{" "}
-                        {totalPages}
-                      </span>
-                      {currentPage < totalPages && (
-                        <GlassButton
-                          variant="secondary"
-                          className="px-4 py-1.5 text-xs"
-                          onClick={() => {
-                            const params = new URLSearchParams(
-                              searchParams.toString()
-                            );
-                            params.set("page", String(currentPage + 1));
-                            router.push(`?${params.toString()}`);
-                          }}
-                        >
-                          Siguiente →
-                        </GlassButton>
-                      )}
-                    </div>
-                  )}
-                  <p className="text-xs text-ink-faint/60 text-center">
+                <nav
+                  aria-label="Páginas"
+                  className="mt-6 flex flex-wrap items-center justify-between gap-3"
+                >
+                  <p className="text-sm text-ink-subtle tabular-nums">
                     {transactions.length} de {totalCount} transacciones
                   </p>
-                </div>
+                  {totalPages > 1 && (
+                    <div className="flex items-center gap-3">
+                      <GlassButton
+                        variant="secondary"
+                        disabled={currentPage <= 1}
+                        onClick={() => goToPage(currentPage - 1)}
+                      >
+                        Anterior
+                      </GlassButton>
+                      <span className="text-sm text-ink-muted tabular-nums">
+                        {currentPage} de {totalPages}
+                      </span>
+                      <GlassButton
+                        variant="secondary"
+                        disabled={currentPage >= totalPages}
+                        onClick={() => goToPage(currentPage + 1)}
+                      >
+                        Siguiente
+                      </GlassButton>
+                    </div>
+                  )}
+                </nav>
               )}
             </Tabs.Content>
           </Tabs.Root>

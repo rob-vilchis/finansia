@@ -3,7 +3,7 @@
 import { createGoalAction } from "@/app/actions/goals";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Dialog, VisuallyHidden } from "@radix-ui/themes";
-import { Target, DollarSign, Calendar } from "lucide-react";
+import { DollarSign, Calendar } from "lucide-react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import {
@@ -77,7 +77,6 @@ export default function NewGoalDialog({
           <Dialog.Title>Agregar nueva meta</Dialog.Title>
         </VisuallyHidden>
         <GlassDialogShell
-          icon={<Target size={16} />}
           title="Nueva meta"
           subtitle="Define un objetivo de ahorro"
         >
@@ -98,7 +97,7 @@ export default function NewGoalDialog({
                 type="number"
                 step="0.01"
                 placeholder="0.00"
-                className="font-mono tabular-nums"
+                className="tabular-nums"
                 {...register("targetAmount")}
               />
               <FieldError message={errors.targetAmount?.message} />
@@ -113,7 +112,7 @@ export default function NewGoalDialog({
               />
             </div>
 
-            <div className="flex justify-end gap-2 pt-4 border-t border-white/8 mt-2">
+            <div className="flex justify-end gap-2 pt-3">
               <GlassButton
                 type="button"
                 variant="secondary"

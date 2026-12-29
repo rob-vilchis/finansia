@@ -2,16 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Dialog, VisuallyHidden } from "@radix-ui/themes";
-import {
-  Calendar,
-  DollarSign,
-  FileText,
-  Repeat,
-  TrendingDown,
-  TrendingUp,
-  ArrowRightLeft,
-  Trash2,
-} from "lucide-react";
+import { DollarSign, FileText, Repeat, TrendingDown, TrendingUp, ArrowRightLeft, Trash2 } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import * as z from "zod";
 import {
@@ -107,19 +98,16 @@ const TYPE_OPTIONS = [
     value: "expense" as const,
     label: "Gasto",
     icon: <TrendingDown size={14} />,
-    accent: "text-rose-400",
   },
   {
     value: "income" as const,
     label: "Ingreso",
     icon: <TrendingUp size={14} />,
-    accent: "text-emerald-400",
   },
   {
     value: "transfer" as const,
     label: "Transferencia",
     icon: <ArrowRightLeft size={14} />,
-    accent: "text-cyan-400",
   },
 ];
 
@@ -209,7 +197,6 @@ export default function RecurringTransactionDialog({
           </Dialog.Title>
         </VisuallyHidden>
         <GlassDialogShell
-          icon={<Repeat size={16} />}
           title={isEditing ? "Editar recurrente" : "Nueva recurrente"}
           subtitle={
             isEditing
@@ -255,7 +242,7 @@ export default function RecurringTransactionDialog({
                     type="number"
                     step="0.01"
                     placeholder="Monto"
-                    className="font-mono tabular-nums"
+                    className="tabular-nums"
                     {...field}
                   />
                 )}
@@ -271,6 +258,7 @@ export default function RecurringTransactionDialog({
                   control={control}
                   render={({ field }) => (
                     <GlassSelect
+                      aria-label="Frecuencia"
                       leadingIcon={<Repeat size={16} />}
                       {...field}
                     >
@@ -288,8 +276,8 @@ export default function RecurringTransactionDialog({
               <div>
                 <FieldLabel>Inicio</FieldLabel>
                 <GlassInput
-                  leadingIcon={<Calendar size={16} />}
                   type="date"
+                  aria-label="Inicio"
                   {...register("startDate")}
                 />
                 <FieldError message={errors.startDate?.message} />
@@ -299,8 +287,8 @@ export default function RecurringTransactionDialog({
             <div>
               <FieldLabel>Fecha de fin (opcional)</FieldLabel>
               <GlassInput
-                leadingIcon={<Calendar size={16} />}
                 type="date"
+                aria-label="Fecha de fin (opcional)"
                 {...register("endDate")}
               />
             </div>
@@ -312,7 +300,7 @@ export default function RecurringTransactionDialog({
                     name="sourceAccountId"
                     control={control}
                     render={({ field }) => (
-                      <GlassSelect {...field} value={field.value ?? ""}>
+                      <GlassSelect aria-label="Cuenta origen" {...field} value={field.value ?? ""}>
                         <option value="">Cuenta origen</option>
                         {accounts.map((a) => (
                           <option key={a.id} value={a.id}>
@@ -332,7 +320,7 @@ export default function RecurringTransactionDialog({
                     name="targetAccountId"
                     control={control}
                     render={({ field }) => (
-                      <GlassSelect {...field} value={field.value ?? ""}>
+                      <GlassSelect aria-label="Cuenta destino" {...field} value={field.value ?? ""}>
                         <option value="">Cuenta destino</option>
                         {accounts
                           .filter(
@@ -358,7 +346,7 @@ export default function RecurringTransactionDialog({
                     name="category"
                     control={control}
                     render={({ field }) => (
-                      <GlassSelect {...field} value={field.value ?? ""}>
+                      <GlassSelect aria-label="Categoría" {...field} value={field.value ?? ""}>
                         <option value="">Categoría</option>
                         {categories
                           .filter((c) => c.type === transactionType)
@@ -375,7 +363,7 @@ export default function RecurringTransactionDialog({
               )}
             </div>
 
-            <div className="flex justify-between items-center pt-4 mt-2 border-t border-white/8">
+            <div className="flex justify-between items-center pt-3">
               <div>
                 {isEditing && deleteRecurringTransaction && (
                   <GlassButton

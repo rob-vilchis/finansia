@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Dialog, VisuallyHidden } from "@radix-ui/themes";
-import { Edit2, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
@@ -224,7 +224,6 @@ export default function TransactionDialog({
           <Dialog.Title>Editar transacción</Dialog.Title>
         </VisuallyHidden>
         <GlassDialogShell
-          icon={<Edit2 size={16} />}
           title="Editar transacción"
           subtitle="Modifica los detalles de este movimiento"
         >
@@ -254,11 +253,10 @@ export default function TransactionDialog({
       <Dialog.Root open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
         <Dialog.Content maxWidth="400px" className={glassDialogContent}>
           <GlassDialogShell
-            icon={<Trash2 size={16} />}
             title="Eliminar transacción"
             subtitle="Esta acción no se puede deshacer"
           >
-            <p className="text-sm text-white/70 mb-6">
+            <p className="text-ink-muted mb-6">
               ¿Estás seguro de que quieres eliminar esta transacción?
             </p>
             <div className="flex justify-end gap-2">

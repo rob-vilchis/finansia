@@ -16,7 +16,7 @@ export default function MainError({
   }, [error]);
 
   return (
-    <div className="min-h-[60vh] flex items-center justify-center px-6 font-(family-name:--font-outfit)">
+    <div className="min-h-[60vh] flex items-center justify-center px-6">
       <ErrorState
         title="Algo salió mal"
         message="Ocurrió un error al cargar esta página. Si el problema persiste, vuelve a intentarlo más tarde."

@@ -208,7 +208,7 @@ export async function ingestNotification(
   const eventId = await logEvent(userId, fingerprint, app, "processing");
 
   try {
-    const [userAccounts, userCategories] = await Promise.all([
+    const [userAccounts, categoryRows] = await Promise.all([
       db
         .select({ id: accounts.id, name: accounts.name })
         .from(accounts)
@@ -218,6 +218,12 @@ export async function ingestNotification(
         .from(categories)
         .where(eq(categories.userId, userId)),
     ]);
+    // A name saved with a stray space ("Comida ") never equals the clean
+    // one the model answers with, so compare clean names on both sides.
+    const userCategories = categoryRows.map((c) => ({
+      ...c,
+      name: clean(c.name),
+    }));
 
     const forcedAccount = payload.account
       ? (userAccounts.find(
@@ -226,7 +232,7 @@ export async function ingestNotification(
       : null;
 
     const accountNames = userAccounts.map((a) => a.name);
-    const categoryNames = userCategories.map((c) => c.name);
+    const categoryNames = [...new Set(userCategories.map((c) => c.name))];
 
     const { object: parsed } = await generateObject({
       model: NOTIFICATION_PARSER_MODEL,
@@ -247,11 +253,20 @@ export async function ingestNotification(
           ? z.enum(accountNames as [string, ...string[]])
           : z.string()
         ).nullable(),
-        categoryName: (categoryNames.length
-          ? z.enum(categoryNames as [string, ...string[]])
-          : z.string()
-        )
-          .nullable()
+        // An unknown category becomes null, which sends the movement to review;
+        // failing here would reject the whole notification.
+        categoryName: z
+          .preprocess(
+            (value) => {
+              if (typeof value !== "string") return value;
+              const name = clean(value);
+              return categoryNames.includes(name) ? name : null;
+            },
+            (categoryNames.length
+              ? z.enum(categoryNames as [string, ...string[]])
+              : z.string()
+            ).nullable(),
+          )
           .describe(
             "Expense categories for expenses, income categories for income",
           ),
@@ -276,9 +291,10 @@ export async function ingestNotification(
       forcedAccount ??
       userAccounts.find((a) => a.name === parsed.accountName) ??
       null;
-    let category =
-      userCategories.find((c) => c.name === parsed.categoryName) ?? null;
-    if (category && category.type !== type) category = null;
+    const category =
+      userCategories.find(
+        (c) => c.name === parsed.categoryName && c.type === type,
+      ) ?? null;
     const needsVerification =
       parsed.needsVerification || !account || !category;
 
