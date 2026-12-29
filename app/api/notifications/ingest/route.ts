@@ -66,7 +66,7 @@ async function readPayload(req: Request): Promise<NotificationPayload | null> {
 /**
  * Receives bank/card notifications forwarded from the user's phone
  * (MacroDroid) and turns them into transactions. Authenticated with the
- * personal token from /notificaciones.
+ * personal token from /integraciones/notificaciones.
  */
 export async function POST(req: Request) {
   const userId = await authenticateNotificationToken(readToken(req));

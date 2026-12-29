@@ -8,6 +8,7 @@ import {
 } from "@/lib/db/schema/notifications";
 import { transactions } from "@/lib/db/schema/transactions";
 import { getLinkByUserId } from "@/lib/services/telegram";
+import { applyPendingReceipt } from "@/lib/services/receiptImport";
 import { createTransaction } from "@/lib/services/transactions";
 import { callTelegram } from "@/lib/telegram/api";
 import { generateObject } from "ai";
@@ -326,7 +327,7 @@ export async function ingestNotification(
       return { status: "duplicate", reason, transactionId: existing.id };
     }
 
-    const description = clean(parsed.description) || title || app || "Movimiento";
+    let description = clean(parsed.description) || title || app || "Movimiento";
     const transaction = await createTransaction({
       userId,
       description,
@@ -339,6 +340,25 @@ export async function ingestNotification(
         : { targetAccountId: account?.id }),
       needsVerification,
     });
+
+    // A Rappi/Amazon receipt that arrived before the notification renames
+    // and re-categorizes the expense right away.
+    let categoryName = category?.name ?? null;
+    if (type === "expense") {
+      const enrichment = await applyPendingReceipt(userId, {
+        id: transaction.id,
+        amount,
+        date: now,
+        haystack: `${app} ${title} ${text} ${description}`,
+      }).catch((error) => {
+        console.error("Could not apply a pending receipt:", error);
+        return null;
+      });
+      if (enrichment) {
+        description = enrichment.description;
+        categoryName = enrichment.categoryName ?? categoryName;
+      }
+    }
 
     await updateEvent(eventId, {
       status: "created",
@@ -360,7 +380,7 @@ export async function ingestNotification(
       amount,
       description,
       accountName: account?.name ?? null,
-      categoryName: category?.name ?? null,
+      categoryName,
       needsVerification,
     });
 

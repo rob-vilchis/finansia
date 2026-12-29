@@ -18,6 +18,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { IntegrationPage } from "../shared";
 
 interface LinkInfo {
   telegramUsername: string | null;
@@ -135,16 +136,10 @@ export default function TelegramConnect({
   };
 
   return (
-    <div className="w-full max-w-3xl mx-auto px-5 md:px-10 pt-6 md:pt-9 pb-32 min-h-screen">
-      <div className="space-y-7">
-        <header>
-          <h1 className="text-[1.75rem] md:text-[2rem] font-bold tracking-[-0.02em] leading-tight">
-            Telegram
-          </h1>
-          <p className="mt-2 text-ink-muted text-pretty">
-            Registra tus gastos en segundos mandando un mensaje, sin abrir la app.
-          </p>
-        </header>
+    <IntegrationPage
+      title="Telegram"
+      intro="Registra tus gastos en segundos mandando un mensaje, sin abrir la app."
+    >
 
         <GlassCard className="p-5">
           {link ? (
@@ -279,7 +274,6 @@ export default function TelegramConnect({
             y recurrentes. Comandos: /nuevo, /ayuda, /desvincular.
           </p>
         </section>
-      </div>
-    </div>
+    </IntegrationPage>
   );
 }

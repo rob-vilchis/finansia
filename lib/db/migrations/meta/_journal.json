@@ -78,6 +78,13 @@
       "when": 1796839128799,
       "tag": "0010_notification_import",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797874545446,
+      "tag": "0011_purchase_receipts",
+      "breakpoints": true
     }
   ]
 }

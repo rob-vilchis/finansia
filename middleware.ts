@@ -5,6 +5,7 @@ const isPublicRoute = createRouteMatcher([
   "/api/cron",
   "/api/telegram/webhook", // authenticated by Telegram's secret token header
   "/api/notifications/ingest", // authenticated by the personal notification token
+  "/api/receipts/ingest", // same token, used by the Gmail Apps Script
   "/sign-in(.*)",
   "/sign-up(.*)",
 ]);
