@@ -1,0 +1,102 @@
+name: Android
+
+on:
+  push:
+    paths: ["android/**", ".github/workflows/android.yml"]
+
+# Write, only to keep the latest build under refs/builds (see below).
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: android
+
+# Other branches keep their builds apart, so they never replace the app's.
+env:
+  KEEP: ${{ !contains(fromJSON('["main", "feat/android-app"]'), github.ref_name) && format('-{0}', github.ref_name) || '' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests and unsigned APK
+        run: ./gradlew :core:test :app:assembleRelease -Pfinansia.versionCode=${{ github.run_number }} --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: finansia-unsigned-apk
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+      # A ref outside refs/heads: no branch to clutter the repo or start a
+      # Vercel build, and each push replaces the last one. The APK is signed
+      # elsewhere because the key can't live in a public repo.
+      - name: Keep the latest APK in the repo
+        run: ../.github/keep-build.sh "refs/builds/android-apk$KEEP" app/build/outputs/apk/release/*.apk
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  emulator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Let the emulator use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build before the emulator starts
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease --stacktrace
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          working-directory: android
+          script: |
+            ./gradlew :app:connectedDebugAndroidTest --stacktrace
+            ./smoke-release.sh
+      - name: Say which tests failed
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as xml
+          for path in glob.glob("app/build/outputs/androidTest-results/**/*.xml", recursive=True):
+              for case in xml.parse(path).getroot().iter("testcase"):
+                  for failure in case.findall("failure"):
+                      lines = failure.text.splitlines()
+                      ours = [line for line in lines[1:] if "app.finansia" in line]
+                      print(f"FAILED {case.get('name')}", *lines[:12], *ours[:6], sep="\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-results
+          path: |
+            android/app/build/reports/androidTests
+            android/app/build/outputs/connected_android_test_additional_output
+            android/app/build/outputs/androidTest-results
+      - name: Keep the latest screenshots in the repo
+        if: always()
+        run: |
+          find app/build/outputs/connected_android_test_additional_output -name '*.png' -print0 |
+            xargs -0 -r ../.github/keep-build.sh "refs/builds/android-screens$KEEP"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

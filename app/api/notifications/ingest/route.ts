@@ -19,9 +19,27 @@ function str(value: unknown): string | null {
   return typeof value === "string" ? value : null;
 }
 
+const MAX_DELAY_MS = 30 * 24 * 60 * 60 * 1000;
+const CLOCK_SKEW_MS = 5 * 60 * 1000;
+
 /**
- * Accepts JSON (`{ app, title, text, account }`), form-encoded fields with
- * the same names, or a plain-text body holding the notification text. `app`,
+ * When the phone showed the notification. The Android app queues them while
+ * there is no signal, so they can arrive much later. A time that makes no
+ * sense (wrong clock, very old) is ignored and the movement is dated now.
+ */
+function readPostedAt(value: unknown): Date | null {
+  const raw = str(value);
+  if (!raw) return null;
+  const time = Date.parse(raw);
+  const age = Date.now() - time;
+  if (Number.isNaN(time) || age < -CLOCK_SKEW_MS || age > MAX_DELAY_MS) return null;
+  return new Date(Math.min(time, Date.now()));
+}
+
+/**
+ * Accepts JSON (`{ app, title, text, account, postedAt }`, what the Android
+ * app in `android/` sends), form-encoded fields with the same names, or a
+ * plain-text body holding the notification text. `app`,
  * `title` and `account` can also come as query parameters, which is the
  * easiest setup in MacroDroid because it URL-encodes them for us and the
  * notification text never has to be escaped as JSON.
@@ -60,6 +78,7 @@ async function readPayload(req: Request): Promise<NotificationPayload | null> {
     title: str(body.title) ?? query.title,
     text,
     account: str(body.account) ?? query.account,
+    postedAt: readPostedAt(body.postedAt),
   };
 }
 
