@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +28,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -63,7 +65,7 @@ fun MonthStrip(spending: List<CategoryTotal>, income: BigDecimal, modifier: Modi
                 }
             }
             if (left.signum() > 0) {
-                Piece("Quedan", Tokens.Accent, share(left, whole)) {
+                Piece("Te quedan", Tokens.Accent, share(left, whole)) {
                     border(2.dp, Tokens.Accent, RoundedCornerShape(2.dp, 8.dp, 8.dp, 2.dp))
                 }
             }
@@ -123,12 +125,19 @@ fun SpendingList(rows: List<CategoryTotal>, onCategory: (String) -> Unit, of: Bi
             if (of != null && of.signum() > 0) {
                 Text(
                     percent(row.total.toFloat() / of.toFloat()),
-                    Modifier.padding(end = 14.dp),
+                    Modifier.padding(end = 10.dp),
                     color = Tokens.InkSubtle,
                     fontSize = 14.sp,
                 )
             }
-            Text(roundMoney(row.total), color = Tokens.Ink, fontWeight = FontWeight.Medium)
+            // One width for most amounts, so the percentages line up too.
+            Text(
+                roundMoney(row.total),
+                Modifier.widthIn(min = 68.dp),
+                color = Tokens.Ink,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.End,
+            )
         }
         RowLine()
     }
@@ -227,12 +236,17 @@ private fun MonthBar(month: MonthTotals, top: Float, fill: Color) {
     }
 }
 
-/** How much of a limit or a target is reached. */
+/** How much of a limit or a target is reached: the outline is all of it, like in the strip. */
 @Composable
 fun Meter(share: Float, color: Color, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(3.dp)
-    Box(modifier.fillMaxWidth().height(8.dp).clip(shape).background(Tokens.SurfaceStrong)) {
-        Box(Modifier.fillMaxWidth(share.coerceIn(0f, 1f)).height(8.dp).clip(shape).background(color))
+    Box(modifier.fillMaxWidth().height(10.dp).border(1.dp, Tokens.Edge, RoundedCornerShape(3.dp)).padding(2.dp)) {
+        Box(
+            Modifier
+                .fillMaxWidth(share.coerceIn(0f, 1f))
+                .fillMaxHeight()
+                .clip(RoundedCornerShape(1.dp))
+                .background(color),
+        )
     }
 }
 

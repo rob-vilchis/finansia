@@ -1,6 +1,7 @@
 package app.finansia.ui.movements
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,7 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
@@ -41,6 +41,7 @@ import app.finansia.data.Book
 import app.finansia.ui.BookViewModel
 import app.finansia.ui.ButtonKind
 import app.finansia.ui.DayField
+import app.finansia.ui.DialogShape
 import app.finansia.ui.GlassButton
 import app.finansia.ui.GlassInput
 import app.finansia.ui.GlassSelect
@@ -104,7 +105,8 @@ fun MovementEditor(
         if (error != null || value == null) return null
         return MovementDraft(
             description = description.trim(),
-            amount = value,
+            // A refund is stored as a negative expense, and stays one.
+            amount = if (movement != null && movement.type == type && movement.amount.signum() < 0) value.negate() else value,
             // Untouched, a statement row keeps its exact stored date.
             date = if (movement != null && !whenTouched) movement.date else Ledger.momentOf(day, clock, zone),
             type = type,
@@ -225,11 +227,13 @@ fun MovementEditor(
     if (askDelete && movement != null) {
         AlertDialog(
             onDismissRequest = { askDelete = false },
+            modifier = Modifier.border(1.dp, Tokens.Edge, DialogShape),
+            shape = DialogShape,
             containerColor = Tokens.AppElevated,
             title = { Text("¿Eliminar este movimiento?") },
             text = { Text("${movement.description.orEmpty()}, ${money(movement.amount.abs())}. No se puede deshacer.") },
             confirmButton = {
-                TextButton({
+                GlassButton("Eliminar", {
                     askDelete = false
                     busy = true
                     scope.launch {
@@ -237,9 +241,9 @@ fun MovementEditor(
                         busy = false
                         if (problem == null) onClose() else error = problem
                     }
-                }) { Text("Eliminar", color = Tokens.Expense) }
+                }, kind = ButtonKind.DANGER)
             },
-            dismissButton = { TextButton({ askDelete = false }) { Text("Cancelar", color = Tokens.InkMuted) } },
+            dismissButton = { GlassButton("Cancelar", { askDelete = false }, kind = ButtonKind.SECONDARY) },
         )
     }
 }
@@ -253,15 +257,17 @@ private fun ClockField(time: LocalTime, modifier: Modifier, onChange: (LocalTime
         val state = rememberTimePickerState(time.hour, time.minute)
         AlertDialog(
             onDismissRequest = { open = false },
+            modifier = Modifier.border(1.dp, Tokens.Edge, DialogShape),
+            shape = DialogShape,
             containerColor = Tokens.AppElevated,
             text = { TimePicker(state) },
             confirmButton = {
-                TextButton({
+                GlassButton("Listo", {
                     onChange(LocalTime.of(state.hour, state.minute))
                     open = false
-                }) { Text("Listo") }
+                })
             },
-            dismissButton = { TextButton({ open = false }) { Text("Cancelar") } },
+            dismissButton = { GlassButton("Cancelar", { open = false }, kind = ButtonKind.SECONDARY) },
         )
     }
 }

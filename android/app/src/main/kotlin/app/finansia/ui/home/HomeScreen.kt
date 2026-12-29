@@ -165,10 +165,12 @@ private fun Spending(spending: List<CategoryTotal>, onCategory: (String) -> Unit
         if (spending.isEmpty()) {
             Text("Sin gastos este mes.", Modifier.padding(vertical = 12.dp), color = Tokens.InkSubtle)
         }
-        SpendingList(if (showAll) spending else spending.take(6), onCategory)
+        val total = spending.fold(BigDecimal.ZERO) { sum, row -> sum + row.total }
+        SpendingList(if (showAll) spending else spending.take(6), onCategory, of = total)
         if (spending.size > 6) {
             TextAction(if (showAll) "Ver menos" else "Ver las ${spending.size} categorías", { showAll = !showAll })
         }
+        Balance("Total gastado", roundMoney(total), bold = true)
     }
 }
 
@@ -178,16 +180,16 @@ private fun Accounts(book: Book, onClick: () -> Unit) {
     Column(Modifier.clickable(role = Role.Button, onClick = onClick)) {
         Section("Saldos") {
             book.accounts.forEach { account ->
-                Balance(account.name.trim(), account.balance)
+                Balance(account.name.trim(), money(account.balance))
                 RowLine()
             }
-            Balance("Saldo total", total, bold = true)
+            Balance("Saldo total", money(total), bold = true)
         }
     }
 }
 
 @Composable
-private fun Balance(name: String, amount: BigDecimal, bold: Boolean = false) {
+private fun Balance(name: String, amount: String, bold: Boolean = false) {
     val weight = if (bold) FontWeight.Bold else FontWeight.Normal
     Row(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
         Text(
@@ -198,7 +200,7 @@ private fun Balance(name: String, amount: BigDecimal, bold: Boolean = false) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Text(money(amount), color = Tokens.Ink, fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium)
+        Text(amount, color = Tokens.Ink, fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium)
     }
 }
 

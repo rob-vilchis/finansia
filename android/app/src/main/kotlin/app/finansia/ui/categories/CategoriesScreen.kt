@@ -1,13 +1,11 @@
 package app.finansia.ui.categories
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,8 +17,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.finansia.core.api.MovementType
@@ -30,7 +32,6 @@ import app.finansia.core.ledger.Ledger
 import app.finansia.data.Book
 import app.finansia.ui.BookViewModel
 import app.finansia.ui.CategorySwatch
-import app.finansia.ui.Figure
 import app.finansia.ui.GlassInput
 import app.finansia.ui.Meter
 import app.finansia.ui.RowLine
@@ -86,39 +87,57 @@ fun CategoriesScreen(model: BookViewModel, book: Book, onCategory: (String) -> U
     if (adding) CategoryForm(model, book, null) { adding = false }
 }
 
-/** The month's budgets at a glance: how much is spent, and which ones need a look. */
+/** The month's budgets in one sentence, the bar that shows it, and which ones need a look. */
 @Composable
 private fun Summary(all: List<CategoryMonth>) {
     fun List<CategoryMonth>.total(value: (CategoryMonth) -> BigDecimal) =
         fold(BigDecimal.ZERO) { sum, row -> sum + value(row) }
 
-    val over = all.filter { it.state == BudgetState.OVER }
-    val near = all.count { it.state == BudgetState.NEAR }
+    val budgeted = all.filter { it.budget != null }
+    val spent = budgeted.total { it.spent }
+    val budget = budgeted.total { it.budget!! }
+    val over = budgeted.filter { it.state == BudgetState.OVER }
+    val near = budgeted.count { it.state == BudgetState.NEAR }
     Column(Modifier.padding(vertical = 8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Figure("Gastado este mes", roundMoney(all.total { it.spent }), Modifier.weight(1f))
-            Figure("Presupuesto total", roundMoney(all.total { it.budget ?: BigDecimal.ZERO }), Modifier.weight(1f))
+        Sentence("Llevas ", roundMoney(spent), " de los ${roundMoney(budget)} que presupuestaste")
+        Meter(
+            spent.toFloat() / budget.toFloat(),
+            if (spent > budget) Tokens.Expense else Tokens.Accent,
+            Modifier.padding(top = 10.dp, bottom = 12.dp),
+        )
+        Text(
+            "Gastado este mes, con y sin presupuesto: ${roundMoney(all.total { it.spent })}",
+            color = Tokens.InkMuted,
+            fontSize = 15.sp,
+        )
+        if (over.isNotEmpty()) {
+            Text(
+                (if (over.size == 1) "1 categoría excedida" else "${over.size} categorías excedidas") +
+                    " por ${roundMoney(over.total { it.spent - it.budget!! })}",
+                Modifier.padding(top = 4.dp),
+                color = Tokens.Expense,
+                fontSize = 15.sp,
+            )
         }
-        Spacer(Modifier.height(14.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Figure(
-                if (over.isEmpty()) "Excedido" else "Excedido (${over.size})",
-                if (over.isEmpty()) "Nada" else roundMoney(over.total { it.spent - it.budget!! }),
-                Modifier.weight(1f),
-                if (over.isEmpty()) Tokens.Ink else Tokens.Expense,
-            )
-            Figure(
-                "Cerca del límite",
-                when (near) {
-                    0 -> "Ninguna"
-                    1 -> "1 categoría"
-                    else -> "$near categorías"
-                },
-                Modifier.weight(1f),
-                if (near == 0) Tokens.Ink else Tokens.Warn,
-            )
+        if (near > 0) {
+            Text("$near cerca del límite", Modifier.padding(top = 4.dp), color = Tokens.Warn, fontSize = 15.sp)
         }
     }
+}
+
+/** A sentence whose figure stands out. */
+@Composable
+private fun Sentence(before: String, figure: String, after: String, color: Color = Tokens.Ink) {
+    Text(
+        buildAnnotatedString {
+            append(before)
+            withStyle(SpanStyle(color, fontSize = 26.sp, fontWeight = FontWeight.Bold)) { append(figure) }
+            append(after)
+        },
+        color = Tokens.InkMuted,
+        fontSize = 17.sp,
+        lineHeight = 32.sp,
+    )
 }
 
 @Composable
@@ -134,38 +153,51 @@ private fun CategoryRow(row: CategoryMonth, onClick: () -> Unit) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (row.category.type == MovementType.EXPENSE && row.spent.signum() > 0) {
+            if (row.category.type == MovementType.EXPENSE) {
                 Text(roundMoney(row.spent), color = Tokens.Ink)
+                row.budget?.let { Text(" de ${roundMoney(it)}", color = Tokens.InkSubtle) }
             }
         }
-        BudgetMeter(row, Modifier.padding(top = 10.dp))
+        row.share?.let { share ->
+            Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Meter(share, row.color, Modifier.weight(1f))
+                Text(
+                    percent(share),
+                    Modifier.widthIn(min = 52.dp),
+                    color = if (row.state == BudgetState.OK) Tokens.InkSubtle else row.color,
+                    fontSize = 14.sp,
+                    fontWeight = if (row.state == BudgetState.OVER) FontWeight.SemiBold else FontWeight.Normal,
+                    textAlign = TextAlign.End,
+                )
+            }
+        }
     }
 }
 
-/** Nothing for a category without a budget. The words say the same as the color. */
+/** What is left of one category's budget. Nothing for a category without one. */
 @Composable
-fun BudgetMeter(row: CategoryMonth, modifier: Modifier = Modifier) {
+fun BudgetLeft(row: CategoryMonth, modifier: Modifier = Modifier) {
     val budget = row.budget ?: return
     val share = row.share ?: return
-    val color: Color = when (row.state) {
+    val left = budget - row.spent
+    Column(modifier) {
+        if (left.signum() < 0) {
+            Sentence("Te pasaste por ", roundMoney(left.negate()), " de los ${roundMoney(budget)} este mes", row.color)
+        } else {
+            Sentence("Te quedan ", roundMoney(left), " de ${roundMoney(budget)} este mes", row.color)
+        }
+        Meter(share, row.color, Modifier.padding(vertical = 8.dp))
+        Text(
+            "Gastado este mes: ${roundMoney(row.spent)}, ${percent(share)}",
+            color = Tokens.InkSubtle,
+            fontSize = 15.sp,
+        )
+    }
+}
+
+private val CategoryMonth.color: Color
+    get() = when (state) {
         BudgetState.OVER -> Tokens.Expense
         BudgetState.NEAR -> Tokens.Warn
         else -> Tokens.Accent
     }
-    Column(modifier) {
-        Meter(share, color)
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-            Text(
-                if (row.state == BudgetState.OVER) {
-                    "${roundMoney(row.spent - budget)} de más"
-                } else {
-                    "Quedan ${roundMoney(budget - row.spent)}"
-                },
-                Modifier.weight(1f),
-                color = if (row.state == BudgetState.OK) Tokens.InkMuted else color,
-                fontSize = 14.sp,
-            )
-            Text("${percent(share)} de ${roundMoney(budget)}", color = Tokens.InkSubtle, fontSize = 14.sp)
-        }
-    }
-}

@@ -43,6 +43,7 @@ object Tokens {
 
     val Income = Color(0xFF37D880)
     val Expense = Color(0xFFFF5E74)
+    val ExpenseEdge = Color(0xFF672F37)
     val Warn = Color(0xFFFFB700)
 }
 

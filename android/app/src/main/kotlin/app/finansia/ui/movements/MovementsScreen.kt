@@ -111,8 +111,7 @@ fun MovementsScreen(
                     DatesField(dates) { onFilter(filter.copy(dates = it)) }
                 }
                 if (filter.isActive) {
-                    val spent = found.filter { it.type == MovementType.EXPENSE }
-                        .fold(BigDecimal.ZERO) { sum, movement -> sum + movement.amount.abs() }
+                    val spent = Ledger.spent(found)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
                             (if (found.size == 1) "1 movimiento" else "${found.size} movimientos") +
@@ -147,7 +146,9 @@ fun MovementsScreen(
             }
         }
         days.forEach { (day, movements) ->
-            item(key = "day-$day") { DayMovements(day, today, movements, zone, onMovement) }
+            // Filtered, a day's total would leave out what isn't on screen.
+            val spent = if (filter.isActive) BigDecimal.ZERO else Ledger.spent(movements)
+            item(key = "day-$day") { DayMovements(day, today, movements, zone, onMovement, spent) }
         }
     }
 }

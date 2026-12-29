@@ -1,8 +1,10 @@
 package app.finansia.ui
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -80,6 +82,8 @@ fun MoneyInput(value: String, onValueChange: (String) -> Unit, modifier: Modifie
 fun typedMoney(text: String): BigDecimal? =
     text.replace(",", "").trim().toBigDecimalOrNull()?.takeIf { it.signum() > 0 }
 
+val DialogShape = RoundedCornerShape(12.dp)
+
 /**
  * A small form, or a question before something that can't be undone. [submit]
  * answers null when it worked, or what to tell the user; it closes only when it worked.
@@ -100,6 +104,8 @@ fun FormDialog(
     AlertDialog(
         // While it saves, closing would hide whether it worked.
         onDismissRequest = { if (!busy) onClose() },
+        modifier = Modifier.border(1.dp, Tokens.Edge, DialogShape),
+        shape = DialogShape,
         containerColor = Tokens.AppElevated,
         title = { Text(title, color = Tokens.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold) },
         text = {
@@ -112,7 +118,8 @@ fun FormDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            GlassButton(
+                if (busy) "Un momento…" else confirm,
                 {
                     busy = true
                     error = null
@@ -122,16 +129,12 @@ fun FormDialog(
                         if (problem == null) onClose() else error = problem
                     }
                 },
+                kind = if (destructive) ButtonKind.DANGER else ButtonKind.PRIMARY,
                 enabled = !busy,
-            ) {
-                Text(
-                    if (busy) "Un momento…" else confirm,
-                    color = if (destructive) Tokens.Expense else Tokens.Accent,
-                )
-            }
+            )
         },
         dismissButton = {
-            TextButton(onClose, enabled = !busy) { Text("Cancelar", color = Tokens.InkMuted) }
+            GlassButton("Cancelar", onClose, kind = ButtonKind.SECONDARY, enabled = !busy)
         },
     )
 }

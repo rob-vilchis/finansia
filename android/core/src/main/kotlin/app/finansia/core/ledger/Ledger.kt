@@ -167,7 +167,7 @@ object Ledger {
 
     fun categoryHistory(category: Category, movements: List<Movement>, zone: ZoneId): CategoryHistory {
         val own = movements.filter { it.categoryName == category.name }.sortedByDescending { it.date }
-        val total = own.fold(BigDecimal.ZERO) { sum, movement -> sum + movement.amount.abs() }
+        val total = own.fold(BigDecimal.ZERO) { sum, movement -> sum + movement.amount }
         val months = own.map { YearMonth.from(dayOf(it, zone)) }.distinct().size
         val average = if (months == 0) BigDecimal.ZERO else total.divide(months.toBigDecimal(), 2, RoundingMode.HALF_UP)
         return CategoryHistory(own, total, average)
@@ -203,8 +203,11 @@ object Ledger {
 
     const val NO_CATEGORY = "Sin categoría"
 
+    fun spent(movements: List<Movement>): BigDecimal = movements.sum(MovementType.EXPENSE)
+
+    /** Amounts keep their sign, like on the website: a refund is a negative expense and takes away from the total. */
     private fun List<Movement>.sum(type: MovementType): BigDecimal =
-        filter { it.type == type }.fold(BigDecimal.ZERO) { total, movement -> total + movement.amount.abs() }
+        filter { it.type == type }.fold(BigDecimal.ZERO) { total, movement -> total + movement.amount }
 
     private fun Movement.searchable() = normalize(
         listOfNotNull(description, categoryName, sourceAccountName, targetAccountName, amount.toPlainString())

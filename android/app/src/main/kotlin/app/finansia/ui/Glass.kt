@@ -91,7 +91,7 @@ fun GlassButton(
         ButtonKind.PRIMARY -> Triple(Tokens.Accent, Tokens.Accent, Tokens.OnAccent)
         ButtonKind.SECONDARY -> Triple(Color.Transparent, Tokens.Edge, Tokens.Ink)
         ButtonKind.GHOST -> Triple(Color.Transparent, Color.Transparent, Tokens.Accent)
-        ButtonKind.DANGER -> Triple(Color.Transparent, Color.Transparent, Tokens.Expense)
+        ButtonKind.DANGER -> Triple(Color.Transparent, Tokens.ExpenseEdge, Tokens.Expense)
     }
     Box(
         modifier

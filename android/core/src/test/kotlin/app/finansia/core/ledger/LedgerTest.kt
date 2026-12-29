@@ -75,6 +75,17 @@ class LedgerTest {
         )
     }
 
+    @Test fun `a refund takes away from what was spent`() {
+        val list = listOf(
+            movement("2026-12-05T18:00:00Z", "100", category = "Ropa"),
+            movement("2026-12-06T18:00:00Z", "-40", category = "Ropa"),
+        )
+        val december = YearMonth.of(2026, 12)
+        assertEquals("60", Ledger.totals(list, december, mexico).expenses.toPlainString())
+        assertEquals("60", Ledger.spending(list, december, mexico).single().total.toPlainString())
+        assertEquals("60", Ledger.spent(list).toPlainString())
+    }
+
     @Test fun `a range includes the evening of its last day`() {
         val list = listOf(
             movement("2026-12-01T05:59:00Z", "1"), // Nov 30, 11:59 PM

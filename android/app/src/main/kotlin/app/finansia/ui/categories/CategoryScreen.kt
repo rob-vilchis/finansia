@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -27,6 +28,7 @@ import app.finansia.core.ledger.Ledger
 import app.finansia.data.Book
 import app.finansia.ui.BookViewModel
 import app.finansia.ui.ButtonKind
+import app.finansia.ui.CategorySwatch
 import app.finansia.ui.Figure
 import app.finansia.ui.FormDialog
 import app.finansia.ui.GlassButton
@@ -40,6 +42,7 @@ import app.finansia.ui.money
 import app.finansia.ui.movements.DayMovements
 import app.finansia.ui.movements.EmptyNote
 import app.finansia.ui.movements.ScreenList
+import app.finansia.ui.movements.ScreenTitle
 import app.finansia.ui.shortDate
 import app.finansia.ui.typedMoney
 import java.time.LocalDate
@@ -69,15 +72,18 @@ fun CategoryScreen(
     ScreenList(
         model,
         title = category.name.trim(),
-        subtitle = if (category.type == MovementType.INCOME) "Ingresos" else "Gastos",
         onBack = onBack,
+        header = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CategorySwatch(category.name)
+                ScreenTitle(category.name.trim(), Modifier.padding(start = 12.dp))
+            }
+            Text(if (category.type == MovementType.INCOME) "Ingresos" else "Gastos", color = Tokens.InkMuted)
+        },
     ) {
         if (category.type == MovementType.EXPENSE) {
             item(key = "month") {
-                Column {
-                    Figure("Este mes", money(month.spent))
-                    BudgetMeter(month, Modifier.padding(top = 10.dp))
-                }
+                if (month.budget == null) Figure("Este mes", money(month.spent)) else BudgetLeft(month)
             }
         }
         item(key = "figures") {

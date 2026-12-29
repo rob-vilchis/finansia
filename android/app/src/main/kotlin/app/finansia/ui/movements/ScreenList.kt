@@ -53,6 +53,7 @@ import app.finansia.ui.Tokens
 import app.finansia.ui.dayAndTime
 import app.finansia.ui.dayTitle
 import app.finansia.ui.money
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -154,7 +155,7 @@ fun MovementRow(
     }
     val sign = when (movement.type) {
         MovementType.INCOME -> "+"
-        MovementType.EXPENSE -> "−"
+        MovementType.EXPENSE -> if (movement.amount.signum() < 0) "+" else "−"
         MovementType.TRANSFER -> ""
     }
     val account = when (movement.type) {
@@ -213,7 +214,7 @@ fun MovementRows(
     }
 }
 
-/** A day, and its movements under it. */
+/** A day, and its movements under it. Pass [spent] only when [movements] are all of that day's. */
 @Composable
 fun DayMovements(
     day: LocalDate,
@@ -221,15 +222,20 @@ fun DayMovements(
     movements: List<Movement>,
     zone: ZoneId,
     onMovement: (Movement) -> Unit,
+    spent: BigDecimal = BigDecimal.ZERO,
 ) {
-    Column(Modifier.padding(top = 10.dp)) {
-        Text(
-            dayTitle(day, today),
-            Modifier.padding(bottom = 6.dp).semantics { heading() },
-            color = Tokens.InkMuted,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
+    Column(Modifier.padding(top = 14.dp)) {
+        Row(Modifier.padding(bottom = 8.dp)) {
+            Text(
+                dayTitle(day, today),
+                Modifier.weight(1f).alignByBaseline().padding(end = 12.dp).semantics { heading() },
+                color = Tokens.Ink,
+                fontWeight = FontWeight.SemiBold,
+            )
+            if (spent.signum() > 0) {
+                Text("Gastaste ${money(spent)}", Modifier.alignByBaseline(), color = Tokens.InkSubtle, fontSize = 14.sp)
+            }
+        }
         HorizontalDivider(color = Tokens.Edge)
         MovementRows(movements, zone, onMovement)
     }

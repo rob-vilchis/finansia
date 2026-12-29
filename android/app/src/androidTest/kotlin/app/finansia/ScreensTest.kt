@@ -170,7 +170,7 @@ class ScreensTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             waitForHome()
             compose.onNodeWithText("Categorías").performClick()
-            compose.onNodeWithText("Presupuesto total").assertIsDisplayed()
+            compose.onNodeWithText("que presupuestaste", substring = true).assertIsDisplayed()
             shot("13-categorias")
             compose.onNode(hasSetTextAction()).performTextInput("ocio")
             compose.onNodeWithText("Ocio").performClick()

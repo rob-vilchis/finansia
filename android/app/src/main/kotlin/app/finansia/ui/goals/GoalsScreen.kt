@@ -2,10 +2,10 @@ package app.finansia.ui.goals
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
@@ -18,7 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.finansia.core.api.Goal
@@ -36,11 +35,10 @@ import app.finansia.ui.Meter
 import app.finansia.ui.MoneyInput
 import app.finansia.ui.RowLine
 import app.finansia.ui.Tokens
-import app.finansia.ui.longDate
-import app.finansia.ui.money
 import app.finansia.ui.movements.EmptyNote
 import app.finansia.ui.movements.ScreenList
-import app.finansia.ui.percent
+import app.finansia.ui.roundMoney
+import app.finansia.ui.shortDate
 import app.finansia.ui.typedMoney
 import java.time.LocalDate
 
@@ -155,6 +153,7 @@ private fun GoalForm(model: BookViewModel, book: Book, goal: Goal?, onClose: () 
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GoalProgress(goal: Goal, modifier: Modifier = Modifier) {
     val share = if (goal.targetAmount.signum() > 0) {
@@ -163,26 +162,21 @@ fun GoalProgress(goal: Goal, modifier: Modifier = Modifier) {
         0f
     }
     Column(modifier) {
-        Row {
+        // The amounts go under a long name instead of cutting it.
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
                 goal.name.trim(),
-                Modifier.weight(1f).padding(end = 12.dp),
+                Modifier.padding(end = 12.dp),
                 color = Tokens.Ink,
                 fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
-            Text(percent(share), color = Tokens.InkMuted, fontSize = 15.sp)
+            Row {
+                Text(roundMoney(goal.currentAmount), color = Tokens.Ink)
+                Text(" de ${roundMoney(goal.targetAmount)}", color = Tokens.InkSubtle)
+            }
         }
-        Spacer(Modifier.height(6.dp))
-        Meter(share, Tokens.Accent)
-        Spacer(Modifier.height(4.dp))
-        Text(
-            "${money(goal.currentAmount)} de ${money(goal.targetAmount)}" +
-                (goal.due?.let { ", para el ${longDate(it)}" } ?: ""),
-            color = Tokens.InkSubtle,
-            fontSize = 14.sp,
-        )
+        Meter(share, Tokens.Accent, Modifier.padding(vertical = 8.dp))
+        goal.due?.let { Text("Para el ${shortDate(it)}", color = Tokens.InkSubtle, fontSize = 14.sp) }
     }
 }
 
