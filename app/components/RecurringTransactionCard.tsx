@@ -1,6 +1,8 @@
 "use client";
 
 import { Pause, Play } from "lucide-react";
+import { formatMovement } from "@/lib/format";
+import { CategorySwatch } from "./SpendingList";
 import { FREQUENCY_LABELS, type Frequency } from "@/lib/db/schema/recurringTransactions";
 
 export interface RecurringTransaction {
@@ -19,6 +21,7 @@ export interface RecurringTransaction {
 }
 
 interface RecurringTransactionCardProps extends RecurringTransaction {
+  onOpen: () => void;
   onToggle: (id: string, currentActive: boolean) => void;
 }
 
@@ -29,37 +32,6 @@ function formatDate(dateStr: string) {
     month: "short",
     year: "numeric",
   });
-}
-
-function formatMXN(amount: number) {
-  return new Intl.NumberFormat("es-MX", {
-    style: "currency",
-    currency: "MXN",
-    maximumFractionDigits: 2,
-  }).format(amount);
-}
-
-function Badge({
-  children,
-  tone = "default",
-}: {
-  children: React.ReactNode;
-  tone?: "default" | "accent" | "warn";
-}) {
-  const styles =
-    tone === "accent"
-      ? "bg-accent-soft border-accent-border text-accent-fg"
-      : tone === "warn"
-        ? "bg-warn-soft border-warn-border text-warn"
-        : "bg-surface border-edge text-ink-subtle";
-
-  return (
-    <span
-      className={`px-2 py-0.5 rounded-full text-[10px] font-medium uppercase tracking-wider border ${styles}`}
-    >
-      {children}
-    </span>
-  );
 }
 
 export default function RecurringTransactionCard({
@@ -74,67 +46,65 @@ export default function RecurringTransactionCard({
   categoryName,
   sourceAccountName,
   targetAccountName,
+  onOpen,
   onToggle,
 }: RecurringTransactionCardProps) {
-  let amountColor = "text-transfer";
-  if (type === "income") amountColor = "text-income";
-  else if (type === "expense") amountColor = "text-expense";
+  const account =
+    type === "income"
+      ? targetAccountName
+      : type === "transfer"
+        ? [sourceAccountName, targetAccountName].filter(Boolean).join(" a ")
+        : sourceAccountName;
+
+  const tone = !isActive
+    ? "text-ink-subtle"
+    : type === "income"
+      ? "text-income"
+      : "text-ink";
 
   return (
-    <div
-      className={`w-full flex flex-col py-3 px-4 rounded-xl
-        bg-surface backdrop-blur-md border border-edge-soft
-        cursor-pointer hover:bg-surface-hover hover:border-edge
-        transition-all duration-200 shadow-lg shadow-black/10
-        ${!isActive ? "opacity-60" : ""}`}
-    >
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 min-w-0 flex-1">
-          <h3 className="text-sm font-medium text-ink/90 line-clamp-1">
-            {description}
-          </h3>
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <Badge tone="accent">
-              {FREQUENCY_LABELS[frequency as Frequency] ?? frequency}
-            </Badge>
-            {categoryName && <Badge>{categoryName}</Badge>}
-            {!isActive && <Badge tone="warn">Pausada</Badge>}
-          </div>
-        </div>
-        <div className="flex items-center gap-2 flex-shrink-0">
-          <span
-            className={`text-base font-semibold font-mono tabular-nums ${amountColor}`}
-          >
-            {type === "expense" ? "-" : ""}
-            {formatMXN(Number(amount))}
-          </span>
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggle(id, isActive);
-            }}
-            className="p-1.5 rounded-lg hover:bg-surface-strong transition-colors cursor-pointer"
-            title={isActive ? "Pausar" : "Activar"}
-          >
-            {isActive ? (
-              <Pause size={16} className="text-warn" />
-            ) : (
-              <Play size={16} className="text-income" />
-            )}
-          </button>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-3 mt-2 text-[11px] text-ink-faint flex-wrap">
-        <span>Próximo: {formatDate(nextRunDate)}</span>
-        {sourceAccountName && <span>· Origen: {sourceAccountName}</span>}
-        {targetAccountName && <span>· Destino: {targetAccountName}</span>}
-        {endDate ? (
-          <span>· Hasta: {formatDate(endDate)}</span>
-        ) : (
-          <span>· Sin fecha de fin</span>
-        )}
-      </div>
+    <div className="flex items-center border-b border-edge-soft hover:bg-surface transition-colors">
+      <button
+        type="button"
+        onClick={onOpen}
+        className="flex-1 min-w-0 grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.4fr)_8rem]
+          items-center gap-x-4 gap-y-0.5 py-3 text-left cursor-pointer"
+      >
+        <span className={`font-medium truncate ${isActive ? "" : "text-ink-subtle"}`}>
+          {description}
+        </span>
+        <span className="order-3 md:order-none min-w-0 flex items-center gap-2 text-sm md:text-[15px] text-ink-muted">
+          {categoryName && (
+            <>
+              <CategorySwatch name={categoryName} />
+              <span className="truncate">{categoryName}</span>
+            </>
+          )}
+        </span>
+        <span className="order-4 md:order-none col-span-2 md:col-span-1 text-sm md:text-[15px] text-ink-subtle">
+          {FREQUENCY_LABELS[frequency as Frequency] ?? frequency}
+          {isActive ? (
+            <>, próximo {formatDate(nextRunDate)}</>
+          ) : (
+            <span className="text-warn">, en pausa</span>
+          )}
+          {endDate && <>, hasta {formatDate(endDate)}</>}
+          {account && <span className="block">{account}</span>}
+        </span>
+        <span className={`text-right font-semibold tabular-nums ${tone}`}>
+          {formatMovement(amount, type)}
+        </span>
+      </button>
+      <button
+        type="button"
+        onClick={() => onToggle(id, isActive)}
+        aria-label={`${isActive ? "Pausar" : "Activar"} ${description}`}
+        title={isActive ? "Pausar" : "Activar"}
+        className="shrink-0 w-11 h-11 ml-2 flex items-center justify-center rounded-lg text-ink-muted
+          hover:text-ink hover:bg-surface-strong transition-colors cursor-pointer"
+      >
+        {isActive ? <Pause size={18} /> : <Play size={18} />}
+      </button>
     </div>
   );
 }

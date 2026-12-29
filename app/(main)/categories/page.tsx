@@ -1,21 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import CategoryCard from "@/app/components/CategoryCard";
 import CategoryDialog from "@/app/components/CategoryDialog";
 import { AddButton } from "@/app/components/AddButton";
-import { GlassButton, GlassInput } from "@/app/components/ui/glass";
+import {
+  GlassButton,
+  GlassInput,
+  Meter,
+  SectionHeading,
+} from "@/app/components/ui/glass";
 import { EmptyState, ErrorState } from "@/app/components/ui/states";
-import { Toast } from "radix-ui";
-import { Check, FolderOpen, Plus, Search, SearchX } from "lucide-react";
-
-function formatMXN(amount: number) {
-  return new Intl.NumberFormat("es-MX", {
-    style: "currency",
-    currency: "MXN",
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
+import { formatMXN } from "@/lib/format";
+import { useToast } from "@/app/components/GenericToast";
+import { Skeleton } from "@/app/components/LoadingSkeleton";
+import { FolderOpen, Plus, Search, SearchX } from "lucide-react";
 
 interface Category {
   id: string;
@@ -31,8 +30,7 @@ export default function CategoriesPage() {
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [open, setOpen] = useState(false);
-  const [toastOpen, setToastOpen] = useState(false);
-  const timerRef = useRef(0);
+  const { showToast } = useToast();
 
   useEffect(() => {
     fetch("api/create-user");
@@ -95,125 +93,94 @@ export default function CategoriesPage() {
   );
   const hasBudgetData = budgeted.length > 0;
 
-  useEffect(() => {
-    return () => clearTimeout(timerRef.current);
-  }, []);
+  const budgetSpent = budgeted.reduce((s, c) => s + Number(c.spent), 0);
 
   const onCategoryAdded = () => {
     setOpen(false);
     fetchCategories();
-
-    setToastOpen(false);
-    window.clearTimeout(timerRef.current);
-    timerRef.current = window.setTimeout(() => {
-      setToastOpen(true);
-    }, 100);
+    showToast({
+      title: "Categoría agregada",
+      message: "",
+      variant: "success",
+    });
   };
 
   return (
-    <Toast.Provider swipeDirection="right">
-      <section className="container px-5 md:px-10 p-4 pb-28 min-h-screen flex justify-center w-full">
-        <div className="w-full max-w-6xl">
-          <h1 className="text-3xl font-bold mb-6">Categorías</h1>
+    <div className="w-full max-w-6xl mx-auto px-5 md:px-10 lg:px-16 pt-6 md:pt-9 pb-32 min-h-screen">
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 mb-4">
+        <h1 className="text-[1.75rem] md:text-[2rem] font-bold tracking-[-0.02em] leading-tight">
+          Categorías
+        </h1>
+        <AddButton label="Nueva" onClick={() => setOpen(true)} />
+      </header>
 
-          {/* Summary Stats */}
-          {!loading && !error && hasBudgetData && (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-6">
-              <div className="rounded-xl border border-edge bg-surface backdrop-blur-md px-4 py-3">
-                <p className="text-xs text-ink-subtle mb-1">Gastado este mes</p>
-                <p className="font-mono text-lg font-semibold tabular-nums text-ink">
-                  {formatMXN(totalSpent)}
-                </p>
-              </div>
-              <div className="rounded-xl border border-edge bg-surface backdrop-blur-md px-4 py-3">
-                <p className="text-xs text-ink-subtle mb-1">Presupuesto total</p>
-                <p className="font-mono text-lg font-semibold tabular-nums text-ink">
-                  {formatMXN(totalBudget)}
-                </p>
-              </div>
-              <div
-                className={`rounded-xl border backdrop-blur-md px-4 py-3 ${
-                  overCategories.length > 0
-                    ? "border-expense-border bg-expense-soft"
-                    : "border-edge bg-surface"
-                }`}
-              >
-                <p className="text-xs text-ink-subtle mb-1">
-                  Excedido
-                  {overCategories.length > 0 &&
-                    ` · ${overCategories.length} categ.`}
-                </p>
-                <p
-                  className={`font-mono text-lg font-semibold tabular-nums ${
-                    overCategories.length > 0 ? "text-expense" : "text-ink"
-                  }`}
-                >
-                  {totalOverspent > 0 ? formatMXN(totalOverspent) : "—"}
-                </p>
-              </div>
-              <div
-                className={`rounded-xl border backdrop-blur-md px-4 py-3 ${
-                  warningCategories.length > 0
-                    ? "border-warn-border bg-warn-soft"
-                    : "border-edge bg-surface"
-                }`}
-              >
-                <p className="text-xs text-ink-subtle mb-1">En alerta</p>
-                <p
-                  className={`font-mono text-lg font-semibold tabular-nums ${
-                    warningCategories.length > 0 ? "text-warn" : "text-ink"
-                  }`}
-                >
-                  {warningCategories.length > 0
-                    ? `${warningCategories.length} categ.`
-                    : "—"}
-                </p>
-              </div>
-            </div>
-          )}
+      {!loading && !error && hasBudgetData && (
+        <section aria-label="Presupuesto del mes" className="mb-8 tabular-nums">
+          <p className="text-lg sm:text-[1.375rem] text-ink-muted mb-3">
+            Llevas{" "}
+            <strong className="text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-ink">
+              {formatMXN(budgetSpent)}
+            </strong>{" "}
+            de los {formatMXN(totalBudget)} que presupuestaste
+          </p>
+          <Meter
+            value={budgetSpent}
+            max={totalBudget}
+            tone={budgetSpent > totalBudget ? "over" : "accent"}
+            label="Presupuesto usado este mes"
+          />
+          <p className="flex flex-wrap gap-x-6 gap-y-1 mt-3 text-[15px] text-ink-muted">
+            <span>
+              Gastado este mes, con y sin presupuesto: {formatMXN(totalSpent)}
+            </span>
+            {overCategories.length > 0 && (
+              <span className="text-expense">
+                {overCategories.length === 1
+                  ? "1 categoría excedida"
+                  : `${overCategories.length} categorías excedidas`}{" "}
+                por {formatMXN(totalOverspent)}
+              </span>
+            )}
+            {warningCategories.length > 0 && (
+              <span className="text-warn">
+                {warningCategories.length === 1
+                  ? "1 cerca del límite"
+                  : `${warningCategories.length} cerca del límite`}
+              </span>
+            )}
+          </p>
+        </section>
+      )}
 
-          {/* Search Bar */}
-          <div className="flex justify-between items-center gap-3 mb-6">
-            <div className="w-full max-w-md">
-              <GlassInput
-                type="text"
-                placeholder="Buscar categoría"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                leadingIcon={<Search size={16} />}
-              />
-            </div>
-            <AddButton onClick={() => setOpen(true)} />
-          </div>
+      <div className="max-w-md mb-8">
+        <GlassInput
+          type="search"
+          aria-label="Buscar categoría"
+          placeholder="Buscar categoría"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          leadingIcon={<Search size={18} />}
+        />
+      </div>
 
-          {loading && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-              {[1, 2, 3, 4].map((i) => (
-                <div
-                  key={i}
-                  className="bg-surface backdrop-blur-md rounded-xl p-4 border border-edge"
-                >
-                  <div className="space-y-3">
-                    <div className="w-32 h-4 bg-surface-strong rounded animate-pulse"></div>
-                    <div className="w-24 h-3 bg-surface-strong rounded animate-pulse"></div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-          {error && !loading && (
-            <ErrorState
-              title="No se pudieron cargar las categorías"
-              message="Revisa tu conexión e intenta de nuevo."
-              onRetry={fetchCategories}
-            />
-          )}
+      {loading && (
+        <div className="grid md:grid-cols-2 gap-x-16 gap-y-7">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <Skeleton key={i} />
+          ))}
+        </div>
+      )}
+      {error && !loading && (
+        <ErrorState
+          title="No se pudieron cargar las categorías"
+          message="Revisa tu conexión e intenta de nuevo."
+          onRetry={fetchCategories}
+        />
+      )}
           {!loading && !error && (
             <>
-              <section className="mb-8">
-                <h2 className="text-xl font-semibold mb-4 text-ink-muted">
-                  Gastos
-                </h2>
+              <section className="mb-10">
+                <SectionHeading>Gastos</SectionHeading>
                 {expenseCategories.length === 0 ? (
                   searchTerm ? (
                     <EmptyState
@@ -232,7 +199,6 @@ export default function CategoriesPage() {
                         <GlassButton
                           variant="secondary"
                           onClick={() => setOpen(true)}
-                          className="flex items-center gap-2"
                         >
                           <Plus size={14} />
                           Crear categoría
@@ -241,7 +207,7 @@ export default function CategoriesPage() {
                     />
                   )
                 ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  <div className="grid md:grid-cols-2 gap-x-16 mt-1 content-start">
                     {expenseCategories.map((cat) => (
                       <CategoryCard key={cat.id} category={cat} />
                     ))}
@@ -249,9 +215,7 @@ export default function CategoriesPage() {
                 )}
               </section>
               <section>
-                <h2 className="text-xl font-semibold mb-4 text-ink-muted">
-                  Ingresos
-                </h2>
+                <SectionHeading>Ingresos</SectionHeading>
                 {incomeCategories.length === 0 ? (
                   searchTerm ? (
                     <EmptyState
@@ -270,7 +234,6 @@ export default function CategoriesPage() {
                         <GlassButton
                           variant="secondary"
                           onClick={() => setOpen(true)}
-                          className="flex items-center gap-2"
                         >
                           <Plus size={14} />
                           Crear categoría
@@ -279,7 +242,7 @@ export default function CategoriesPage() {
                     />
                   )
                 ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  <div className="grid md:grid-cols-2 gap-x-16 mt-1 content-start">
                     {incomeCategories.map((cat) => (
                       <CategoryCard key={cat.name} category={cat} />
                     ))}
@@ -288,28 +251,11 @@ export default function CategoriesPage() {
               </section>
             </>
           )}
-        </div>
-        <CategoryDialog
-          open={open}
-          onOpenChange={setOpen}
-          onCategoryAdded={onCategoryAdded}
-        />
-        <Toast.Root
-          className="pointer-events-auto w-72 grid grid-cols-[auto_max-content] items-center gap-x-[15px] rounded-xl bg-app/95 backdrop-blur-xl border border-income-border px-[15px] pt-[15px] pb-[12px] shadow-2xl shadow-black/50 [grid-template-areas:_'title_action'_'description_action'] data-[swipe=cancel]:translate-x-0 data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[state=closed]:animate-hide data-[state=open]:animate-slideIn data-[swipe=end]:animate-swipeOut data-[swipe=cancel]:transition-[transform_200ms_ease-out]"
-          open={toastOpen}
-          onOpenChange={setToastOpen}
-        >
-          <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-income-soft border border-income-border text-income">
-              <Check className="h-5 w-5" />
-            </span>
-            <Toast.Title className="text-[15px] text-ink font-medium">
-              ¡La categoría se agregó exitosamente!
-            </Toast.Title>
-          </div>
-        </Toast.Root>
-        <Toast.Viewport className="pointer-events-none fixed bottom-4 right-8 z-[2147483647] m-0 flex w-[390px] max-w-[100vw] list-none flex-col gap-2.5 p-[var(--viewport-padding)] outline-none [--viewport-padding:_25px]" />
-      </section>
-    </Toast.Provider>
+      <CategoryDialog
+        open={open}
+        onOpenChange={setOpen}
+        onCategoryAdded={onCategoryAdded}
+      />
+    </div>
   );
 }

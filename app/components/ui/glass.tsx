@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * Shared controls. The "Glass" names are from the first design and stayed to
+ * keep imports stable; the surfaces are solid now.
+ */
+
 import { ChevronDown } from "lucide-react";
 import {
   forwardRef,
@@ -8,6 +13,11 @@ import {
   ButtonHTMLAttributes,
   ReactNode,
 } from "react";
+
+const fieldStyles = `bg-app border border-edge rounded-lg text-base md:text-[15px] text-ink
+  placeholder:text-ink-faint hover:border-edge-strong
+  focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent
+  disabled:cursor-not-allowed transition-colors`;
 
 type InputProps = InputHTMLAttributes<HTMLInputElement> & {
   leadingIcon?: ReactNode;
@@ -24,11 +34,8 @@ export const GlassInput = forwardRef<HTMLInputElement, InputProps>(
       <input
         ref={ref}
         {...props}
-        className={`w-full h-10 ${leadingIcon ? "pl-10" : "pl-3"} pr-3
-          bg-surface backdrop-blur-md border border-edge rounded-lg
-          text-sm text-ink placeholder:text-ink-faint
-          focus:outline-none focus:border-accent-border focus:bg-surface-strong
-          hover:border-edge-strong transition-all scheme-dark ${className}`}
+        className={`w-full h-11 ${leadingIcon ? "pl-10" : "pl-3"} pr-3
+          ${fieldStyles} scheme-dark ${className}`}
       />
     </div>
   ),
@@ -41,10 +48,7 @@ export const GlassTextarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     <textarea
       ref={ref}
       {...props}
-      className={`w-full bg-surface backdrop-blur-md border border-edge rounded-lg
-        px-3 py-2 text-sm text-ink placeholder:text-ink-faint
-        focus:outline-none focus:border-accent-border focus:bg-surface-strong
-        hover:border-edge-strong transition-all resize-none ${className}`}
+      className={`w-full px-3 py-2 ${fieldStyles} resize-none ${className}`}
     />
   ),
 );
@@ -65,19 +69,16 @@ export const GlassSelect = forwardRef<HTMLSelectElement, SelectProps>(
       <select
         ref={ref}
         {...props}
-        className={`w-full h-10 appearance-none
-          ${leadingIcon ? "pl-10" : "pl-3"} pr-8
-          bg-surface backdrop-blur-md border border-edge rounded-lg
-          text-sm text-ink-muted cursor-pointer
-          focus:outline-none focus:border-accent-border
-          hover:border-edge-strong hover:bg-surface-strong
-          transition-all scheme-dark ${className}`}
+        className={`w-full h-11 appearance-none cursor-pointer truncate
+          ${leadingIcon ? "pl-10" : "pl-3"} pr-9
+          ${fieldStyles} scheme-dark ${className}`}
       >
         {children}
       </select>
       <ChevronDown
-        size={14}
-        className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-faint pointer-events-none"
+        size={16}
+        aria-hidden="true"
+        className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none"
       />
     </div>
   ),
@@ -92,13 +93,13 @@ type GlassButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 const variantStyles: Record<ButtonVariant, string> = {
   primary:
-    "bg-accent-soft border border-accent-border text-accent-fg hover:bg-accent/30 hover:text-cyan-100 hover:border-cyan-400/50",
+    "bg-accent border-accent text-on-accent hover:bg-accent/85 active:bg-accent/75",
   secondary:
-    "bg-surface border border-edge text-ink-muted hover:bg-surface-strong hover:text-ink hover:border-edge-strong",
+    "bg-transparent border-edge text-ink hover:bg-surface hover:border-edge-strong active:bg-surface-strong",
   danger:
-    "bg-expense-soft border border-expense-border text-rose-300 hover:bg-rose-500/25 hover:text-rose-200 hover:border-rose-400/40",
+    "bg-transparent border-expense-border text-expense hover:bg-expense-soft active:bg-expense/25",
   ghost:
-    "bg-transparent border border-transparent text-ink-subtle hover:bg-surface hover:text-ink-muted",
+    "bg-transparent border-transparent text-accent hover:bg-surface active:bg-surface-strong",
 };
 
 export function GlassButton({
@@ -110,9 +111,10 @@ export function GlassButton({
   return (
     <button
       {...props}
-      className={`px-4 py-2 rounded-lg text-sm font-medium
-        transition-all cursor-pointer
-        disabled:opacity-40 disabled:cursor-not-allowed
+      className={`inline-flex items-center justify-center gap-2 min-h-11 min-w-11 px-4
+        rounded-lg border text-[15px] font-semibold whitespace-nowrap
+        transition-colors cursor-pointer
+        disabled:opacity-45 disabled:cursor-not-allowed
         ${variantStyles[variant]} ${className}`}
     >
       {children}
@@ -124,41 +126,41 @@ interface SegmentedOption<T extends string> {
   value: T;
   label: string;
   icon?: ReactNode;
-  accent?: string;
 }
 
 export function GlassSegmented<T extends string>({
   value,
   onChange,
   options,
+  label,
+  className = "",
 }: {
   value: T;
   onChange: (v: T) => void;
   options: SegmentedOption<T>[];
+  label?: string;
+  className?: string;
 }) {
   return (
-    <div className="flex gap-1 bg-surface backdrop-blur-md border border-edge rounded-xl p-1">
+    <div
+      role="group"
+      aria-label={label}
+      className={`flex border border-edge rounded-lg p-1 ${className}`}
+    >
       {options.map((opt) => (
         <button
           key={opt.value}
           type="button"
+          aria-pressed={value === opt.value}
           onClick={() => onChange(opt.value)}
-          className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg
-            text-xs font-medium transition-all duration-200 cursor-pointer ${
+          className={`flex-auto flex items-center justify-center gap-1.5 h-11 md:h-9 px-2 sm:px-3 rounded-[5px]
+            text-sm transition-colors cursor-pointer ${
               value === opt.value
-                ? "bg-surface-strong text-ink shadow-inner shadow-black/20"
-                : "text-ink-subtle hover:text-ink-muted hover:bg-surface"
+                ? "bg-ink text-app font-semibold"
+                : "text-ink-muted hover:text-ink hover:bg-surface"
             }`}
         >
-          {opt.icon && (
-            <span
-              className={
-                value === opt.value ? (opt.accent ?? "") : "text-ink-subtle"
-              }
-            >
-              {opt.icon}
-            </span>
-          )}
+          {opt.icon}
           {opt.label}
         </button>
       ))}
@@ -166,9 +168,110 @@ export function GlassSegmented<T extends string>({
   );
 }
 
+/** Sections of one page. Pair with Radix `Tabs.Content`. */
+export function UnderlineTabs<T extends string>({
+  value,
+  onChange,
+  options,
+}: {
+  value: T;
+  onChange: (v: T) => void;
+  options: { value: T; label: string }[];
+}) {
+  return (
+    <div role="tablist" className="flex gap-7 border-b border-edge">
+      {options.map((opt) => (
+        <button
+          key={opt.value}
+          type="button"
+          role="tab"
+          aria-selected={value === opt.value}
+          onClick={() => onChange(opt.value)}
+          className={`-mb-px h-11 border-b-[3px] transition-colors cursor-pointer ${
+            value === opt.value
+              ? "border-accent text-ink font-semibold"
+              : "border-transparent text-ink-muted hover:text-ink"
+          }`}
+        >
+          {opt.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function GlassSwitch({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className="shrink-0 h-11 flex items-center cursor-pointer"
+    >
+      <span
+        className={`flex items-center w-11 h-6 px-0.5 rounded-full border transition-colors ${
+          checked ? "bg-accent border-accent" : "bg-surface border-edge-strong"
+        }`}
+      >
+        <span
+          className={`w-4.5 h-4.5 rounded-full transition-transform ${
+            checked ? "translate-x-5 bg-on-accent" : "bg-ink-muted"
+          }`}
+        />
+      </span>
+    </button>
+  );
+}
+
+const meterTones = {
+  accent: "bg-accent",
+  warn: "bg-warn",
+  over: "bg-expense",
+};
+
+/** How much of a goal or a budget is filled. */
+export function Meter({
+  value,
+  max,
+  label,
+  tone = "accent",
+}: {
+  value: number;
+  max: number;
+  label: string;
+  tone?: keyof typeof meterTones;
+}) {
+  const pct = max > 0 ? Math.min(Math.max((value / max) * 100, 0), 100) : 0;
+  return (
+    <div
+      role="meter"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(pct)}
+      className="h-2.5 w-full rounded-[3px] border border-edge p-px"
+    >
+      <div
+        className={`h-full rounded-[1px] transition-[width] duration-300 ease-out ${meterTones[tone]}`}
+        style={{ width: `${pct}%` }}
+      />
+    </div>
+  );
+}
+
 export function FieldLabel({ children }: { children: ReactNode }) {
   return (
-    <label className="text-[11px] font-medium text-ink-subtle uppercase tracking-wider mb-1.5 block">
+    <label className="text-sm font-medium text-ink-muted mb-1.5 block">
       {children}
     </label>
   );
@@ -176,57 +279,44 @@ export function FieldLabel({ children }: { children: ReactNode }) {
 
 export function FieldError({ message }: { message?: string }) {
   if (!message) return null;
-  return <p className="text-xs text-expense mt-1">{message}</p>;
+  return (
+    <p role="alert" className="text-sm text-expense mt-1">
+      {message}
+    </p>
+  );
 }
 
 export function GlassDialogShell({
   title,
   subtitle,
-  icon,
   children,
 }: {
   title: string;
   subtitle?: string;
-  icon?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <div className="font-(family-name:--font-outfit)">
-      <div className="px-6 pt-5 pb-4 border-b border-edge-soft">
-        <div className="flex items-center gap-3">
-          {icon && (
-            <div className="w-9 h-9 rounded-full bg-surface border border-edge flex items-center justify-center text-accent">
-              {icon}
-            </div>
-          )}
-          <div>
-            <h2 className="text-base font-semibold text-ink leading-tight">
-              {title}
-            </h2>
-            {subtitle && (
-              <p className="text-xs text-ink-subtle mt-0.5">{subtitle}</p>
-            )}
-          </div>
-        </div>
+    <div className="p-5 sm:p-6">
+      <div className="mb-5">
+        <h2 className="text-xl font-bold text-ink leading-tight">{title}</h2>
+        {subtitle && <p className="text-sm text-ink-subtle mt-1">{subtitle}</p>}
       </div>
-      <div className="p-6">{children}</div>
+      {children}
     </div>
   );
 }
 
 export const glassDialogContent =
-  "z-40! p-0! rounded-2xl! bg-app/95! backdrop-blur-xl! border! border-edge! shadow-2xl! shadow-black/60!";
+  "z-40! p-0! rounded-xl! bg-app-elevated! border! border-edge! shadow-none!";
 
+/** A flat panel for one block of settings. Not for lists, and never nested. */
 export function GlassCard({
   className = "",
   children,
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div
-      {...props}
-      className={`bg-surface backdrop-blur-md border border-edge rounded-xl ${className}`}
-    >
+    <div {...props} className={`bg-surface rounded-xl ${className}`}>
       {children}
     </div>
   );
@@ -234,8 +324,6 @@ export function GlassCard({
 
 export function SectionHeading({ children }: { children: ReactNode }) {
   return (
-    <h2 className="text-xs font-medium text-ink-subtle uppercase tracking-widest">
-      {children}
-    </h2>
+    <h2 className="text-lg font-bold text-ink leading-snug">{children}</h2>
   );
 }

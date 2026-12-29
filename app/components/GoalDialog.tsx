@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Dialog, VisuallyHidden } from "@radix-ui/themes";
-import { Target, DollarSign, Calendar, Trash2 } from "lucide-react";
+import { DollarSign, Calendar, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
@@ -88,11 +88,10 @@ export default function GoalDialog({
 
         {showDeleteConfirm ? (
           <GlassDialogShell
-            icon={<Trash2 size={16} />}
             title="Eliminar meta"
             subtitle="Esta acción no se puede deshacer"
           >
-            <p className="text-sm text-white/70 mb-6">
+            <p className="text-ink-muted mb-6">
               ¿Estás seguro de que quieres eliminar esta meta?
             </p>
             <div className="flex justify-end gap-2">
@@ -109,7 +108,6 @@ export default function GoalDialog({
           </GlassDialogShell>
         ) : (
           <GlassDialogShell
-            icon={<Target size={16} />}
             title="Editar meta"
             subtitle="Actualiza tu objetivo de ahorro"
           >
@@ -126,7 +124,7 @@ export default function GoalDialog({
                   leadingIcon={<DollarSign size={16} />}
                   type="number"
                   step="0.01"
-                  className="font-mono tabular-nums"
+                  className="tabular-nums"
                   {...register("targetAmount")}
                 />
                 <FieldError message={errors.targetAmount?.message} />
@@ -141,7 +139,7 @@ export default function GoalDialog({
                 />
               </div>
 
-              <div className="flex justify-between items-center pt-4 border-t border-white/8 mt-2">
+              <div className="flex justify-between items-center pt-3">
                 <GlassButton
                   type="button"
                   variant="danger"

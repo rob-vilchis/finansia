@@ -6,6 +6,7 @@ import { Upload, FileText, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import z from "zod";
+import { formatMXN } from "@/lib/format";
 import { useToast } from "./GenericToast";
 import {
   GlassDialogShell,
@@ -118,7 +119,6 @@ export default function UploadStatementDialog({
           <Dialog.Title>Subir estado de cuenta</Dialog.Title>
         </VisuallyHidden>
         <GlassDialogShell
-          icon={<Upload size={16} />}
           title="Subir estado de cuenta"
           subtitle="Importa un PDF para extraer transacciones"
         >
@@ -129,11 +129,11 @@ export default function UploadStatementDialog({
                 name="accountId"
                 control={control}
                 render={({ field }) => (
-                  <GlassSelect {...field} value={field.value ?? ""}>
+                  <GlassSelect aria-label="Cuenta destino" {...field} value={field.value ?? ""}>
                     <option value="">Selecciona una cuenta</option>
                     {accounts.map((a) => (
                       <option key={a.id} value={a.id}>
-                        {a.name} (${a.balance})
+                        {a.name} ({formatMXN(a.balance, true)})
                       </option>
                     ))}
                   </GlassSelect>
@@ -173,47 +173,50 @@ export default function UploadStatementDialog({
                 id="file-upload"
                 accept=".pdf"
                 {...register("file", { onChange: handleFileChange })}
-                className="hidden"
+                className="sr-only peer"
               />
               {selectedFile ? (
-                <div className="flex items-center gap-3 p-3 bg-white/6 border border-white/10 rounded-lg">
-                  <div className="w-9 h-9 rounded-lg bg-cyan-500/15 border border-cyan-500/25 flex items-center justify-center text-cyan-300 shrink-0">
-                    <FileText size={16} />
-                  </div>
+                <div className="flex items-center gap-3 pl-4 pr-1 py-2 bg-surface-strong rounded-lg">
+                  <FileText size={20} className="shrink-0 text-accent" />
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm text-white/90 truncate">
-                      {selectedFile.name}
-                    </p>
-                    <p className="text-xs text-white/40 font-mono tabular-nums">
+                    <p className="text-ink truncate">{selectedFile.name}</p>
+                    <p className="text-sm text-ink-subtle tabular-nums">
                       {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
                     </p>
                   </div>
-                  <button
+                  <GlassButton
                     type="button"
+                    variant="ghost"
                     onClick={() => setSelectedFile(null)}
-                    className="p-1.5 text-white/40 hover:text-white/80 hover:bg-white/8 rounded-md transition-colors cursor-pointer"
+                    className="px-0!"
                     aria-label="Quitar archivo"
                   >
-                    <X size={14} />
-                  </button>
+                    <X size={18} />
+                  </GlassButton>
                 </div>
               ) : (
                 <label
                   htmlFor="file-upload"
-                  className="flex flex-col items-center justify-center w-full h-28
-                    bg-white/4 border-2 border-dashed border-white/15 rounded-xl cursor-pointer
-                    hover:bg-white/6 hover:border-cyan-400/30 transition-all"
+                  className="flex items-center gap-3 w-full min-h-18 px-4 py-3 cursor-pointer
+                    border border-dashed border-edge-strong rounded-lg
+                    hover:bg-surface hover:border-accent
+                    peer-focus-visible:outline-2 peer-focus-visible:outline-accent peer-focus-visible:outline-offset-2
+                    transition-colors"
                 >
-                  <Upload size={20} className="text-white/40 mb-2" />
-                  <p className="text-sm text-white/60">
-                    <span className="text-cyan-300">Haz clic</span> o arrastra un archivo
-                  </p>
-                  <p className="text-[11px] text-white/30 mt-0.5">PDF, máx 10MB</p>
+                  <Upload size={20} className="shrink-0 text-accent" />
+                  <span>
+                    <span className="block font-medium text-ink">
+                      Elegir el PDF
+                    </span>
+                    <span className="block text-sm text-ink-subtle">
+                      Máximo 10 MB
+                    </span>
+                  </span>
                 </label>
               )}
             </div>
 
-            <div className="flex justify-end gap-2 pt-4 border-t border-white/8 mt-2">
+            <div className="flex justify-end gap-2 pt-3">
               <GlassButton
                 type="button"
                 variant="secondary"

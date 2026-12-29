@@ -135,16 +135,13 @@ export default function TelegramConnect({
   };
 
   return (
-    <div className="min-h-screen bg-app font-(family-name:--font-outfit) w-full px-5 md:px-10 py-8 pb-28">
-      <div className="w-full max-w-2xl mx-auto space-y-6">
+    <div className="w-full max-w-3xl mx-auto px-5 md:px-10 pt-6 md:pt-9 pb-32 min-h-screen">
+      <div className="space-y-7">
         <header>
-          <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-accent-fg">
-            Integraciones
-          </p>
-          <h1 className="mt-1.5 text-3xl md:text-4xl font-bold tracking-tight text-ink leading-none">
+          <h1 className="text-[1.75rem] md:text-[2rem] font-bold tracking-[-0.02em] leading-tight">
             Telegram
           </h1>
-          <p className="mt-3 text-sm text-ink-subtle">
+          <p className="mt-2 text-ink-muted text-pretty">
             Registra tus gastos en segundos mandando un mensaje, sin abrir la app.
           </p>
         </header>
@@ -153,12 +150,10 @@ export default function TelegramConnect({
           {link ? (
             <div className="flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-income-soft border border-income-border">
-                  <CheckCircle2 size={18} className="text-income" />
-                </div>
+                <CheckCircle2 size={22} className="shrink-0 text-income" />
                 <div>
-                  <p className="text-sm font-medium text-ink">Conectado</p>
-                  <p className="text-xs text-ink-subtle">
+                  <p className="font-semibold text-ink">Conectado</p>
+                  <p className="text-sm text-ink-subtle">
                     {link.telegramUsername ? `@${link.telegramUsername} · ` : ""}
                     desde{" "}
                     {new Date(link.linkedAt).toLocaleDateString("es-MX", {
@@ -173,9 +168,8 @@ export default function TelegramConnect({
                 variant="danger"
                 onClick={handleUnlink}
                 disabled={busy}
-                className="flex items-center gap-2 justify-center"
               >
-                <Unlink size={14} />
+                <Unlink size={16} />
                 Desconectar
               </GlassButton>
             </div>
@@ -186,9 +180,9 @@ export default function TelegramConnect({
                 <p className="text-sm text-ink">Esperando la conexión…</p>
               </div>
 
-              <ol className="space-y-4 text-sm text-ink-muted">
+              <ol className="space-y-4 text-ink-muted">
                 <li className="flex gap-3">
-                  <span className="text-accent-fg font-semibold">1.</span>
+                  <span className="text-ink font-semibold">1.</span>
                   <div className="space-y-2">
                     <p>
                       Abre el chat con{" "}
@@ -199,29 +193,28 @@ export default function TelegramConnect({
                       href={pending.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-accent-soft border border-accent-border text-accent-fg hover:bg-accent/30"
+                      className="inline-flex items-center gap-2 min-h-11 px-4 rounded-lg text-[15px] font-semibold bg-accent text-on-accent hover:bg-accent/85 transition-colors"
                     >
-                      <ExternalLink size={14} />
+                      <ExternalLink size={16} />
                       Abrir Telegram
                     </a>
                   </div>
                 </li>
                 <li className="flex gap-3">
-                  <span className="text-accent-fg font-semibold">2.</span>
+                  <span className="text-ink font-semibold">2.</span>
                   <div className="space-y-2 w-full">
                     <p>
                       Si el bot no te confirma la conexión, envíale este código:
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
-                      <code className="px-4 py-2 rounded-lg bg-surface-strong border border-edge-strong text-xl font-semibold tracking-[0.2em] text-ink select-all">
+                      <code className="px-4 py-2 rounded-lg bg-app border border-edge text-xl font-semibold tracking-[0.2em] text-ink select-all">
                         {pending.displayCode}
                       </code>
                       <GlassButton
                         variant="secondary"
                         onClick={copyCode}
-                        className="flex items-center gap-2"
                       >
-                        <Copy size={14} />
+                        <Copy size={16} />
                         Copiar
                       </GlassButton>
                     </div>
@@ -230,7 +223,7 @@ export default function TelegramConnect({
               </ol>
 
               <div className="flex items-center justify-between gap-3 pt-3 border-t border-edge-soft">
-                <p className="text-xs text-ink-faint">
+                <p className="text-sm text-ink-subtle">
                   El código expira en 15 minutos.
                 </p>
                 <GlassButton
@@ -247,12 +240,9 @@ export default function TelegramConnect({
           ) : (
             <div className="flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft border border-accent-border">
-                  <Send size={16} className="text-accent" />
-                </div>
                 <div>
-                  <p className="text-sm font-medium text-ink">No conectado</p>
-                  <p className="text-xs text-ink-subtle">
+                  <p className="font-semibold text-ink">No conectado</p>
+                  <p className="text-sm text-ink-subtle">
                     {botConfigured
                       ? "Conecta tu cuenta en un toque."
                       : "El bot aún no está configurado en el servidor."}
@@ -262,9 +252,8 @@ export default function TelegramConnect({
               <GlassButton
                 onClick={handleConnect}
                 disabled={busy || !botConfigured}
-                className="flex items-center gap-2 justify-center"
               >
-                <Send size={14} />
+                <Send size={16} />
                 {busy ? "Generando…" : "Conectar Telegram"}
               </GlassButton>
             </div>
@@ -273,15 +262,18 @@ export default function TelegramConnect({
 
         <section className="space-y-3">
           <SectionHeading>Qué le puedes decir</SectionHeading>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <ul className="border-t border-edge-soft">
             {examples.map(({ icon: Icon, text }) => (
-              <GlassCard key={text} className="p-4 flex items-start gap-3">
-                <Icon size={16} className="text-accent shrink-0 mt-0.5" />
-                <p className="text-sm text-ink-muted">{text}</p>
-              </GlassCard>
+              <li
+                key={text}
+                className="flex items-center gap-3 py-3 border-b border-edge-soft"
+              >
+                <Icon size={18} className="text-ink-subtle shrink-0" />
+                {text}
+              </li>
             ))}
-          </div>
-          <p className="text-xs text-ink-faint">
+          </ul>
+          <p className="text-sm text-ink-subtle text-pretty">
             El bot tiene las mismas capacidades que el chat de la app: crear,
             consultar, corregir y borrar movimientos, cuentas, metas, categorías
             y recurrentes. Comandos: /nuevo, /ayuda, /desvincular.

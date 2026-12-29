@@ -18,16 +18,6 @@ export const Skeleton: React.FC<SkeletonProps> = ({
   );
 };
 
-export const ChartSkeleton: React.FC = () => {
-  return (
-    <div className="flex flex-col items-center justify-center gap-3 py-10">
-      <div className="w-16 h-16 bg-surface-strong rounded-full animate-pulse" />
-      <Skeleton width="w-48" height="h-4" />
-      <Skeleton width="w-32" height="h-3" />
-    </div>
-  );
-};
-
 export const TextSkeleton: React.FC<{ lines?: number }> = ({ lines = 1 }) => {
   return (
     <div className="space-y-2">
@@ -41,3 +31,25 @@ export const TextSkeleton: React.FC<{ lines?: number }> = ({ lines = 1 }) => {
     </div>
   );
 };
+
+/** Stands in for a grouped transaction list while it loads. */
+export const TransactionListSkeleton: React.FC = () => (
+  <div aria-hidden="true">
+    {[4, 3].map((rows, group) => (
+      <div key={group}>
+        <div className="pt-6 pb-3 border-b border-edge">
+          <Skeleton width="w-52" />
+        </div>
+        {Array.from({ length: rows }).map((_, row) => (
+          <div
+            key={row}
+            className="flex items-center justify-between min-h-11 border-b border-edge-soft"
+          >
+            <Skeleton width="w-2/5" />
+            <Skeleton width="w-20" />
+          </div>
+        ))}
+      </div>
+    ))}
+  </div>
+);

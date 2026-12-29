@@ -1,17 +1,22 @@
 "use client";
 
-import { Button, Dialog } from "@radix-ui/themes";
-import { Plus, Repeat } from "lucide-react";
+import { Dialog, VisuallyHidden } from "@radix-ui/themes";
+import { Repeat } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   deleteRecurringTransactionAction,
   toggleRecurringTransactionAction,
 } from "@/app/actions/recurringTransactions";
+import { AddButton } from "@/app/components/AddButton";
 import { useToast } from "@/app/components/GenericToast";
 import RecurringTransactionCard from "@/app/components/RecurringTransactionCard";
 import RecurringTransactionDialog from "@/app/components/RecurringTransactionDialog";
-import { GlassButton } from "@/app/components/ui/glass";
+import {
+  GlassButton,
+  GlassDialogShell,
+  glassDialogContent,
+} from "@/app/components/ui/glass";
 import { EmptyState } from "@/app/components/ui/states";
 
 interface RecurringTransactionRow {
@@ -102,60 +107,32 @@ export default function RecurringDashboard({
   };
 
   return (
-    <div className="p-4 md:p-8 max-w-5xl mx-auto w-full min-h-screen">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-8">
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-full bg-indigo-100 dark:bg-indigo-900/30">
-            <Repeat
-              size={24}
-              className="text-indigo-600 dark:text-indigo-400"
-            />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-              Transacciones recurrentes
-            </h1>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              Gestiona tus pagos y cobros automáticos
-            </p>
-          </div>
-        </div>
-        <Button
-          size="3"
-          onClick={() => setShowCreateDialog(true)}
-          className="bg-linear-to-r from-indigo-600 to-blue-600 text-white cursor-pointer"
-        >
-          <Plus size={18} />
-          Nueva
-        </Button>
-      </div>
+    <div className="w-full max-w-6xl mx-auto px-5 md:px-10 lg:px-16 pt-6 md:pt-9 pb-32 min-h-screen">
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 mb-1">
+        <h1 className="text-[1.75rem] md:text-[2rem] font-bold tracking-[-0.02em] leading-tight">
+          Recurrentes
+        </h1>
+        <AddButton label="Nueva" onClick={() => setShowCreateDialog(true)} />
+      </header>
+      <p className="text-ink-muted mb-5">
+        Pagos y cobros que se registran solos en su fecha.
+      </p>
 
-      {/* Empty State */}
-      {recurringTransactions.length === 0 && (
+      {recurringTransactions.length === 0 ? (
         <EmptyState
           icon={<Repeat size={24} />}
           title="No hay transacciones recurrentes"
-          description="Crea tu primera transacción recurrente para automatizar tus pagos e ingresos."
-          action={
-            <GlassButton
-              onClick={() => setShowCreateDialog(true)}
-              className="flex items-center gap-2"
-            >
-              <Plus size={16} />
-              Crear transacción recurrente
-            </GlassButton>
-          }
+          description="Crea la primera para automatizar tus pagos e ingresos."
         />
-      )}
-
-      {/* List */}
-      {recurringTransactions.length > 0 && (
-        <div className="space-y-2">
+      ) : (
+        <div className="border-t border-edge-soft">
           {recurringTransactions.map((rt) => (
-            <div key={rt.id} onClick={() => setEditingTransaction(rt)}>
-              <RecurringTransactionCard {...rt} onToggle={handleToggle} />
-            </div>
+            <RecurringTransactionCard
+              key={rt.id}
+              {...rt}
+              onOpen={() => setEditingTransaction(rt)}
+              onToggle={handleToggle}
+            />
           ))}
         </div>
       )}
@@ -197,31 +174,32 @@ export default function RecurringDashboard({
           if (!open) setShowDeleteConfirm(null);
         }}
       >
-        <Dialog.Content maxWidth="400px">
-          <div className="space-y-4">
+        <Dialog.Content maxWidth="420px" className={glassDialogContent}>
+          <VisuallyHidden>
             <Dialog.Title>Eliminar transacción recurrente</Dialog.Title>
-            <p className="text-gray-700 dark:text-gray-300">
-              ¿Estás seguro? Esta acción no se puede deshacer. Las transacciones
-              ya creadas no serán eliminadas.
+          </VisuallyHidden>
+          <GlassDialogShell title="Eliminar transacción recurrente">
+            <p className="text-ink-muted mb-6">
+              Esta acción no se puede deshacer. Las transacciones ya creadas no
+              se eliminarán.
             </p>
-            <div className="flex justify-end gap-3">
-              <Button
-                variant="soft"
-                color="gray"
+            <div className="flex justify-end gap-2">
+              <GlassButton
+                variant="secondary"
                 onClick={() => setShowDeleteConfirm(null)}
               >
                 Cancelar
-              </Button>
-              <Button
-                color="red"
+              </GlassButton>
+              <GlassButton
+                variant="danger"
                 onClick={() =>
                   showDeleteConfirm && handleDelete(showDeleteConfirm)
                 }
               >
                 Eliminar
-              </Button>
+              </GlassButton>
             </div>
-          </div>
+          </GlassDialogShell>
         </Dialog.Content>
       </Dialog.Root>
     </div>

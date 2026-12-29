@@ -2,7 +2,7 @@
 
 import { useChat } from "@ai-sdk/react";
 import { UIMessage } from "ai";
-import { ArrowUp, Sparkles } from "lucide-react";
+import { ArrowUp } from "lucide-react";
 import { useState, useRef, useEffect, useCallback } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -52,35 +52,24 @@ export default function ChatUI({ messages, sendMessage }: ChatUIProps) {
   };
 
   return (
-    <div className="flex flex-col h-full w-full font-(family-name:--font-outfit)">
+    <div className="flex flex-col h-full w-full">
       {/* Messages area */}
       <div className="flex-1 overflow-y-auto px-1 py-2 min-h-0">
         {messages.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full gap-6 px-4">
-            <div className="text-center">
-              <div className="w-12 h-12 bg-surface border border-edge rounded-full flex items-center justify-center mx-auto mb-3 shadow-lg shadow-cyan-500/10">
-                <Sparkles className="w-5 h-5 text-accent" />
-              </div>
-              <h3 className="text-base font-medium text-ink mb-1">
-                ¿En qué te ayudo?
-              </h3>
-              <p className="text-xs text-ink-subtle">
-                Pregúntame sobre tus finanzas
-              </p>
-            </div>
-            <div className="flex flex-col gap-2 w-full max-w-sm">
-              {SUGGESTIONS.map((s) => (
-                <button
-                  key={s}
-                  onClick={() => submit(s)}
-                  className="text-left text-sm text-ink-muted px-3 py-2.5 bg-surface border border-edge
-                    rounded-xl hover:bg-surface-strong hover:border-accent-border hover:text-ink
-                    transition-all cursor-pointer"
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
+          <div className="flex flex-col justify-end h-full px-1 pb-2">
+            <h3 className="text-xl font-bold text-ink mb-3">
+              ¿En qué te ayudo?
+            </h3>
+            {SUGGESTIONS.map((s) => (
+              <button
+                key={s}
+                onClick={() => submit(s)}
+                className="min-h-11 py-2.5 text-left text-ink-muted border-b border-edge-soft
+                  hover:text-ink hover:bg-surface transition-colors cursor-pointer"
+              >
+                {s}
+              </button>
+            ))}
           </div>
         ) : (
           <div className="space-y-3">
@@ -90,10 +79,10 @@ export default function ChatUI({ messages, sendMessage }: ChatUIProps) {
                 className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}
               >
                 <div
-                  className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+                  className={`max-w-[85%] rounded-xl px-4 py-2.5 text-[15px] leading-relaxed ${
                     message.role === "user"
-                      ? "bg-accent-soft border border-accent-border text-ink"
-                      : "bg-surface border border-edge text-ink-muted"
+                      ? "bg-accent-soft text-ink"
+                      : "bg-surface-strong text-ink"
                   }`}
                 >
                   {message.parts.map((part: MessagePart, index: number) =>
@@ -104,7 +93,7 @@ export default function ChatUI({ messages, sendMessage }: ChatUIProps) {
                           prose-p:my-1.5 prose-headings:text-ink prose-headings:font-semibold
                           prose-strong:text-ink prose-a:text-accent
                           prose-table:my-2 prose-th:text-ink prose-th:font-medium
-                          prose-th:border-edge prose-td:border-edge prose-td:text-ink-muted
+                          prose-th:border-edge prose-td:border-edge prose-td:text-ink prose-p:text-ink prose-li:text-ink
                           prose-code:text-accent prose-code:bg-surface-strong prose-code:px-1
                           prose-code:py-0.5 prose-code:rounded prose-code:before:content-none
                           prose-code:after:content-none"
@@ -129,8 +118,8 @@ export default function ChatUI({ messages, sendMessage }: ChatUIProps) {
         }}
         className="pt-3 pb-1"
       >
-        <div className="relative flex items-end bg-surface backdrop-blur-md border border-edge
-          rounded-xl focus-within:border-accent-border transition-all overflow-hidden">
+        <div className="relative flex items-end bg-surface border border-edge
+          rounded-xl focus-within:border-accent transition-colors overflow-hidden">
           <textarea
             ref={textareaRef}
             value={input}
@@ -146,15 +135,16 @@ export default function ChatUI({ messages, sendMessage }: ChatUIProps) {
             }}
             placeholder="Pregunta sobre tus gastos..."
             className="min-h-[48px] max-h-[160px] w-full bg-transparent px-4 py-3 pr-12
-              text-sm text-ink/90 placeholder:text-ink-faint focus:outline-none resize-none"
+              text-base md:text-[15px] text-ink placeholder:text-ink-faint focus:outline-none resize-none"
             rows={1}
           />
           <button
             type="submit"
             disabled={!input.trim()}
-            className="absolute right-2 bottom-2 p-2 bg-accent-soft border border-accent-border
-              text-accent rounded-lg hover:bg-accent/30 hover:text-accent-fg
-              transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+            className="absolute right-1 bottom-1 h-11 w-11 md:right-1.5 md:bottom-1.5 md:h-9 md:w-9 flex items-center justify-center rounded-lg
+              bg-accent text-on-accent hover:bg-accent/85
+              disabled:bg-surface-strong disabled:text-ink-faint disabled:cursor-not-allowed
+              transition-colors cursor-pointer"
           >
             <ArrowUp className="w-4 h-4" />
             <span className="sr-only">Enviar</span>

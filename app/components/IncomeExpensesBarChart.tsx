@@ -1,30 +1,4 @@
-"use client";
-
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Legend,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import { BarChart3 } from "lucide-react";
-import { EmptyState } from "./ui/states";
-
-interface TooltipEntry {
-  dataKey?: string | number;
-  name?: string;
-  value?: number;
-  fill?: string;
-}
-
-interface CustomTooltipProps {
-  active?: boolean;
-  payload?: TooltipEntry[];
-  label?: string | number;
-}
+import { capitalize, formatMXN } from "@/lib/format";
 
 export interface MonthlySummaryItem {
   month: string; // "YYYY-MM"
@@ -32,126 +6,122 @@ export interface MonthlySummaryItem {
   expenses: number;
 }
 
-interface IncomeExpensesBarChartProps {
+function monthName(key: string) {
+  const [year, month] = key.split("-").map(Number);
+  return capitalize(
+    new Date(year, month - 1, 1).toLocaleDateString("es-MX", { month: "long" }),
+  );
+}
+
+/**
+ * One line per month, newest first, drawn like the month strip: the outline is
+ * what came in, the fill is what went out, and red is what went out on top.
+ */
+export default function IncomeExpensesBarChart({
+  data,
+}: {
   data: MonthlySummaryItem[];
-}
-
-const MONTHS_ES = [
-  "Ene", "Feb", "Mar", "Abr", "May", "Jun",
-  "Jul", "Ago", "Sep", "Oct", "Nov", "Dic",
-];
-
-function formatMXN(amount: number) {
-  return new Intl.NumberFormat("es-MX", {
-    style: "currency",
-    currency: "MXN",
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
-
-function formatYAxis(value: number): string {
-  if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(1)}M`;
-  if (value >= 1_000) return `$${(value / 1_000).toFixed(0)}k`;
-  return `$${value}`;
-}
-
-function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
-  if (!active || !payload?.length) return null;
-  return (
-    <div
-      style={{
-        backgroundColor: "oklch(0.20 0.013 256)",
-        border: "1px solid oklch(1 0 0 / 10%)",
-        borderRadius: "10px",
-        padding: "10px 14px",
-        fontSize: "13px",
-      }}
-    >
-      <p style={{ color: "oklch(1 0 0 / 70%)", marginBottom: 6 }}>{label}</p>
-      {payload.map((entry) => (
-        <p key={entry.dataKey} style={{ color: entry.fill, margin: "2px 0" }}>
-          {entry.name}: {formatMXN(entry.value ?? 0)}
-        </p>
-      ))}
-    </div>
-  );
-}
-
-function CustomLegend() {
-  return (
-    <div className="flex justify-center gap-6 pt-2">
-      <span className="flex items-center gap-1.5 text-xs text-ink-muted">
-        <span
-          className="inline-block w-2.5 h-2.5 rounded-sm"
-          style={{ backgroundColor: "oklch(0.78 0.18 154)" }}
-        />
-        Ingresos
-      </span>
-      <span className="flex items-center gap-1.5 text-xs text-ink-muted">
-        <span
-          className="inline-block w-2.5 h-2.5 rounded-sm"
-          style={{ backgroundColor: "oklch(0.72 0.21 17)" }}
-        />
-        Gastos
-      </span>
-    </div>
-  );
-}
-
-export default function IncomeExpensesBarChart({ data }: IncomeExpensesBarChartProps) {
-  const isEmpty = data.every((d) => d.income === 0 && d.expenses === 0);
-  if (isEmpty)
+}) {
+  if (data.every((d) => d.income === 0 && d.expenses === 0)) {
     return (
-      <EmptyState
-        compact
-        icon={<BarChart3 size={18} />}
-        title="Sin movimientos aún"
-        description="Tus ingresos y gastos de los últimos 6 meses aparecerán aquí."
-      />
+      <p className="py-3 text-ink-subtle">
+        Tus ingresos y gastos aparecerán aquí.
+      </p>
     );
+  }
 
-  const chartData = data.map((d) => ({
-    label: MONTHS_ES[parseInt(d.month.split("-")[1], 10) - 1],
-    income: d.income,
-    expenses: d.expenses,
-  }));
+  const top = Math.max(...data.map((d) => Math.max(d.income, d.expenses)));
+  const share = (value: number) => `${(value / top) * 100}%`;
+  const months = [...data].reverse();
+
+  const columns =
+    "md:grid md:grid-cols-[6.5rem_minmax(0,1fr)_6rem_6rem_9rem] md:gap-x-4 md:items-center";
 
   return (
-    <ResponsiveContainer width="100%" height={280}>
-      <BarChart data={chartData} barCategoryGap="30%" barGap={4}>
-        <CartesianGrid
-          strokeDasharray="3 3"
-          stroke="oklch(1 0 0 / 8%)"
-          vertical={false}
-        />
-        <XAxis
-          dataKey="label"
-          tick={{ fill: "oklch(1 0 0 / 40%)", fontSize: 12 }}
-          axisLine={false}
-          tickLine={false}
-        />
-        <YAxis
-          tickFormatter={formatYAxis}
-          tick={{ fill: "oklch(1 0 0 / 40%)", fontSize: 11 }}
-          axisLine={false}
-          tickLine={false}
-          width={52}
-        />
-        <Tooltip content={<CustomTooltip />} cursor={{ fill: "oklch(1 0 0 / 4%)" }} />
-        <Legend content={<CustomLegend />} />
-        <Bar
-          dataKey="income"
-          name="Ingresos"
-          fill="oklch(0.78 0.18 154)"
-          radius={[4, 4, 0, 0]}
-        />
-        <Bar
-          dataKey="expenses"
-          name="Gastos"
-          fill="oklch(0.72 0.21 17)"
-          radius={[4, 4, 0, 0]}
-        />
-      </BarChart>
-    </ResponsiveContainer>
+    <div role="table" aria-label="Últimos seis meses" className="tabular-nums">
+      <div
+        role="row"
+        className={`${columns} hidden pt-1.5 pb-1 text-sm text-ink-subtle`}
+      >
+        <span role="columnheader">Mes</span>
+        <span role="columnheader">Gastado de lo que entró</span>
+        <span role="columnheader" className="text-right">Entró</span>
+        <span role="columnheader" className="text-right">Salió</span>
+        <span role="columnheader" className="text-right">Al cierre</span>
+      </div>
+
+      {months.map((d, index) => {
+        const isCurrent = index === 0;
+        const left = d.income - d.expenses;
+        const isEmpty = d.income === 0 && d.expenses === 0;
+        const within = d.income > 0 ? Math.min(d.income, d.expenses) : d.expenses;
+        const over = d.income > 0 ? Math.max(-left, 0) : 0;
+
+        return (
+          <div
+            role="row"
+            key={d.month}
+            className={`${columns} grid grid-cols-[1fr_auto] gap-y-2 py-3 md:py-2.5 border-b border-edge-soft`}
+          >
+            <span role="cell" className={isCurrent ? "font-semibold" : ""}>
+              {monthName(d.month)}
+            </span>
+            <span
+              role="cell"
+              className="order-3 md:order-none col-span-2 md:col-span-1 flex h-4.5"
+            >
+              <span className="sr-only">
+                {d.income > 0
+                  ? `${Math.round((d.expenses / d.income) * 100)}%`
+                  : "Sin ingresos"}
+              </span>
+              <span
+                aria-hidden="true"
+                className={`h-full rounded-[3px] shrink-0 ${d.income > 0 ? "border border-edge-strong" : ""}`}
+                style={{ width: share(Math.max(d.income, within)) }}
+              >
+                <span
+                  className={`block h-full rounded-[2px] ${isCurrent ? "bg-accent" : "bg-accent/40"}`}
+                  style={{
+                    width: `${within > 0 ? (within / Math.max(d.income, within)) * 100 : 0}%`,
+                  }}
+                />
+              </span>
+              {over > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="h-full ml-[3px] rounded-[3px] bg-expense min-w-[3px]"
+                  style={{ width: `calc(${share(over)} - 3px)` }}
+                />
+              )}
+            </span>
+            <span
+              role="cell"
+              className="order-4 md:order-none text-sm md:text-base text-ink-muted md:text-right"
+            >
+              <span className="md:hidden">Entró </span>
+              {formatMXN(d.income)}
+            </span>
+            <span
+              role="cell"
+              className="order-5 md:order-none text-sm md:text-base text-ink-muted text-right"
+            >
+              <span className="md:hidden">Salió </span>
+              {formatMXN(d.expenses)}
+            </span>
+            <span
+              role="cell"
+              className={`order-2 md:order-none text-right font-medium ${left < 0 ? "text-expense" : ""}`}
+            >
+              {isEmpty
+                ? "Sin movimientos"
+                : left < 0
+                  ? `Faltaron ${formatMXN(-left)}`
+                  : `${isCurrent ? "Quedan" : "Sobraron"} ${formatMXN(left)}`}
+            </span>
+          </div>
+        );
+      })}
+    </div>
   );
 }

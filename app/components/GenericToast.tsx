@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertTriangle, CheckCircle2, CircleX, Info } from "lucide-react";
 import { Toast } from "radix-ui";
 import {
   createContext,
@@ -10,6 +11,13 @@ import {
 } from "react";
 
 type ToastVariant = "error" | "success" | "info" | "warning";
+
+const VARIANTS = {
+  error: { icon: CircleX, tone: "text-expense" },
+  success: { icon: CheckCircle2, tone: "text-income" },
+  warning: { icon: AlertTriangle, tone: "text-warn" },
+  info: { icon: Info, tone: "text-accent" },
+} satisfies Record<ToastVariant, unknown>;
 
 interface ToastContextType {
   showToast: (options: {
@@ -53,77 +61,29 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const getVariantClasses = (variant: ToastVariant) => {
-    switch (variant) {
-      case "error":
-        return "bg-red-50 dark:bg-red-950/50 border-l-4 border-red-500";
-      case "success":
-        return "bg-green-50 dark:bg-green-950/50 border-l-4 border-green-500";
-      case "warning":
-        return "bg-yellow-50 dark:bg-yellow-950/50 border-l-4 border-yellow-500";
-      case "info":
-      default:
-        return "bg-blue-50 dark:bg-blue-950/50 border-l-4 border-blue-500";
-    }
-  };
-
-  const getTitleClasses = (variant: ToastVariant) => {
-    switch (variant) {
-      case "error":
-        return "text-red-800 dark:text-red-200";
-      case "success":
-        return "text-green-800 dark:text-green-200";
-      case "warning":
-        return "text-yellow-800 dark:text-yellow-200";
-      case "info":
-      default:
-        return "text-blue-800 dark:text-blue-200";
-    }
-  };
-
-  const getMessageClasses = (variant: ToastVariant) => {
-    switch (variant) {
-      case "error":
-        return "text-red-700 dark:text-red-300";
-      case "success":
-        return "text-green-700 dark:text-green-300";
-      case "warning":
-        return "text-yellow-700 dark:text-yellow-300";
-      case "info":
-      default:
-        return "text-blue-700 dark:text-blue-300";
-    }
-  };
+  const { icon: Icon, tone } = VARIANTS[variant];
 
   return (
     <ToastContext.Provider value={{ showToast }}>
       <Toast.Provider swipeDirection="right">
         {children}
         <Toast.Root
-          className={`px-5 py-4 min-w-[280px] max-w-[420px] rounded-lg shadow-lg backdrop-blur-sm animate-slide-in-right-right animate-duration-300 animate-ease-in-out ${getVariantClasses(
-            variant,
-          )}`}
+          className="pointer-events-auto flex items-start gap-3 px-4 py-3.5 w-full rounded-lg
+            bg-surface-strong border border-edge animate-slideIn"
           open={open}
           onOpenChange={setOpen}
         >
-          <Toast.Title
-            className={`font-semibold text-base mb-1 ${getTitleClasses(
-              variant,
-            )}`}
-          >
-            {title}
-          </Toast.Title>
-          <Toast.Description asChild>
-            <span
-              className={`text-sm leading-relaxed block ${getMessageClasses(
-                variant,
-              )}`}
-            >
-              {message}
-            </span>
-          </Toast.Description>
+          <Icon size={20} aria-hidden="true" className={`shrink-0 mt-0.5 ${tone}`} />
+          <div className="min-w-0">
+            <Toast.Title className="font-semibold text-ink">{title}</Toast.Title>
+            {message && (
+              <Toast.Description className="mt-0.5 text-[15px] text-ink-muted">
+                {message}
+              </Toast.Description>
+            )}
+          </div>
         </Toast.Root>
-        <Toast.Viewport className="pointer-events-none fixed bottom-4 right-24 z-2147483647 m-0 flex w-auto md:w-[390px] max-w-[100vw] list-none flex-col gap-2.5 p-[var(--viewport-padding)] outline-none [--viewport-padding:_25px]" />
+        <Toast.Viewport className="pointer-events-none fixed bottom-20 right-0 z-2147483647 m-0 flex w-full sm:w-[400px] max-w-[100vw] list-none flex-col gap-2.5 p-4 md:px-8 outline-none" />
       </Toast.Provider>
     </ToastContext.Provider>
   );

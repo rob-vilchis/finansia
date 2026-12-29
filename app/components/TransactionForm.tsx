@@ -2,14 +2,13 @@
 
 import { Controller, UseFormReturn } from "react-hook-form";
 import {
-    Calendar,
-    Clock,
     DollarSign,
     FileText,
     ArrowRightLeft,
     TrendingUp,
     TrendingDown,
 } from "lucide-react";
+import { formatMXN } from "@/lib/format";
 import { TransactionFormData } from "./TransactionDialog";
 import {
     GlassInput,
@@ -47,19 +46,16 @@ const TYPE_OPTIONS = [
         value: "expense" as const,
         label: "Gasto",
         icon: <TrendingDown size={14} />,
-        accent: "text-rose-400",
     },
     {
         value: "income" as const,
         label: "Ingreso",
         icon: <TrendingUp size={14} />,
-        accent: "text-emerald-400",
     },
     {
         value: "transfer" as const,
         label: "Transferencia",
         icon: <ArrowRightLeft size={14} />,
-        accent: "text-cyan-400",
     },
 ];
 
@@ -123,7 +119,7 @@ export default function TransactionForm({
                             placeholder="Monto"
                             type="number"
                             step="0.01"
-                            className="font-mono tabular-nums"
+                            className="tabular-nums"
                             {...field}
                         />
                     )}
@@ -134,16 +130,16 @@ export default function TransactionForm({
             <div className="grid grid-cols-2 gap-3">
                 <div>
                     <GlassInput
-                        leadingIcon={<Calendar size={16} />}
                         type="date"
+                        aria-label="Fecha"
                         {...register("date")}
                     />
                     <FieldError message={errors.date?.message} />
                 </div>
                 <div>
                     <GlassInput
-                        leadingIcon={<Clock size={16} />}
                         type="time"
+                        aria-label="Hora"
                         {...register("time")}
                     />
                     <FieldError message={errors.time?.message} />
@@ -157,11 +153,11 @@ export default function TransactionForm({
                             name="sourceAccountId"
                             control={control}
                             render={({ field }) => (
-                                <GlassSelect {...field} value={field.value ?? ""}>
+                                <GlassSelect aria-label="Cuenta origen" {...field} value={field.value ?? ""}>
                                     <option value="">Cuenta origen</option>
                                     {accounts.map((a) => (
                                         <option key={a.id} value={a.id}>
-                                            {a.name} (${a.balance})
+                                            {a.name} ({formatMXN(a.balance, true)})
                                         </option>
                                     ))}
                                 </GlassSelect>
@@ -177,7 +173,7 @@ export default function TransactionForm({
                             name="targetAccountId"
                             control={control}
                             render={({ field }) => (
-                                <GlassSelect {...field} value={field.value ?? ""}>
+                                <GlassSelect aria-label="Cuenta destino" {...field} value={field.value ?? ""}>
                                     <option value="">Cuenta destino</option>
                                     {accounts
                                         .filter(
@@ -187,7 +183,7 @@ export default function TransactionForm({
                                         )
                                         .map((a) => (
                                             <option key={a.id} value={a.id}>
-                                                {a.name} (${a.balance})
+                                                {a.name} ({formatMXN(a.balance, true)})
                                             </option>
                                         ))}
                                 </GlassSelect>
@@ -203,7 +199,7 @@ export default function TransactionForm({
                             name="category"
                             control={control}
                             render={({ field }) => (
-                                <GlassSelect {...field} value={field.value ?? ""}>
+                                <GlassSelect aria-label="Categoría" {...field} value={field.value ?? ""}>
                                     <option value="">Categoría</option>
                                     {categories
                                         .filter((c) => c.type === transactionType)
@@ -220,7 +216,7 @@ export default function TransactionForm({
                 )}
             </div>
 
-            <div className="flex justify-between items-center pt-4 mt-2 border-t border-white/8">
+            <div className="flex justify-between items-center pt-3">
                 <div>{extraActions}</div>
                 <div className="flex gap-2">
                     <GlassButton type="button" variant="secondary" onClick={onCancel}>
