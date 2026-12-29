@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -100,7 +101,7 @@ fun FormDialog(
         // While it saves, closing would hide whether it worked.
         onDismissRequest = { if (!busy) onClose() },
         containerColor = Tokens.AppElevated,
-        title = { Text(title, color = Tokens.Ink, fontSize = 20.sp) },
+        title = { Text(title, color = Tokens.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold) },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
@@ -125,7 +126,7 @@ fun FormDialog(
             ) {
                 Text(
                     if (busy) "Un momento…" else confirm,
-                    color = if (destructive) Tokens.Expense else Tokens.AccentText,
+                    color = if (destructive) Tokens.Expense else Tokens.Accent,
                 )
             }
         },

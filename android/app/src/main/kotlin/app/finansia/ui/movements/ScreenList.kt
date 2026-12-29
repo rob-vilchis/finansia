@@ -17,9 +17,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -31,6 +31,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -43,8 +45,10 @@ import app.finansia.core.ledger.Ledger
 import app.finansia.data.SessionState
 import app.finansia.ui.BookViewModel
 import app.finansia.ui.ButtonKind
+import app.finansia.ui.CategorySwatch
 import app.finansia.ui.GlassButton
 import app.finansia.ui.IconAction
+import app.finansia.ui.RowLine
 import app.finansia.ui.Tokens
 import app.finansia.ui.dayAndTime
 import app.finansia.ui.dayTitle
@@ -58,12 +62,13 @@ import java.time.ZoneId
 fun ScreenList(
     model: BookViewModel,
     title: String,
-    overline: String? = null,
+    subtitle: String? = null,
     onAdd: (() -> Unit)? = null,
     addLabel: String = "Agregar movimiento",
     onBack: (() -> Unit)? = null,
     onRefresh: () -> Unit = model::refresh,
     state: LazyListState = rememberLazyListState(),
+    header: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
     val sync by model.sync.collectAsStateWithLifecycle()
@@ -80,10 +85,12 @@ fun ScreenList(
             ) {
                 item(key = "title") {
                     onBack?.let { IconAction(R.drawable.lucide_arrow_left, "Volver", it, Modifier.offset(x = (-13).dp)) }
-                    overline?.let {
-                        Text(it, color = Tokens.AccentText, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    if (header != null) {
+                        header()
+                    } else {
+                        ScreenTitle(title)
+                        subtitle?.let { Text(it, color = Tokens.InkMuted) }
                     }
-                    Text(title, color = Tokens.Ink, fontSize = 30.sp, fontWeight = FontWeight.Bold)
                 }
                 sync.error?.let { error ->
                     item(key = "offline") {
@@ -109,15 +116,27 @@ fun ScreenList(
                     .align(Alignment.BottomEnd)
                     .padding(20.dp)
                     .size(56.dp)
-                    .clip(CircleShape)
+                    .clip(RoundedCornerShape(16.dp))
                     .background(Tokens.Accent)
                     .clickable(role = Role.Button, onClick = onAdd),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(painterResource(R.drawable.lucide_plus), addLabel, tint = Tokens.App)
+                Icon(painterResource(R.drawable.lucide_plus), addLabel, tint = Tokens.OnAccent)
             }
         }
     }
+}
+
+@Composable
+fun ScreenTitle(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        modifier.semantics { heading() },
+        color = Tokens.Ink,
+        fontSize = 28.sp,
+        lineHeight = 34.sp,
+        fontWeight = FontWeight.Bold,
+    )
 }
 
 @Composable
@@ -131,7 +150,7 @@ fun MovementRow(
     val color: Color = when (movement.type) {
         MovementType.INCOME -> Tokens.Income
         MovementType.EXPENSE -> Tokens.Ink
-        MovementType.TRANSFER -> Tokens.AccentText
+        MovementType.TRANSFER -> Tokens.InkMuted
     }
     val sign = when (movement.type) {
         MovementType.INCOME -> "+"
@@ -151,43 +170,76 @@ fun MovementRow(
     ).joinToString(" · ")
 
     Row(
-        modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp),
+        modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(
                 movement.description?.takeIf { it.isNotBlank() } ?: "Sin descripción",
                 color = Tokens.Ink,
-                fontSize = 16.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (detail.isNotEmpty()) {
-                Text(
-                    detail,
-                    color = Tokens.InkSubtle,
-                    fontSize = 13.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    movement.categoryName?.let { CategorySwatch(it, Modifier.padding(end = 7.dp), 9.dp) }
+                    Text(
+                        detail,
+                        color = Tokens.InkSubtle,
+                        fontSize = 14.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
-        Text("$sign${money(movement.amount.abs())}", color = color, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+        Text("$sign${money(movement.amount.abs())}", color = color, fontWeight = FontWeight.Medium)
     }
 }
 
+/** Movements one under another, with a line between them. */
+@Composable
+fun MovementRows(
+    movements: List<Movement>,
+    zone: ZoneId,
+    onMovement: (Movement) -> Unit,
+    showDay: Boolean = false,
+) {
+    Column {
+        movements.forEachIndexed { index, movement ->
+            if (index > 0) RowLine()
+            MovementRow(movement, zone, onClick = { onMovement(movement) }, showDay = showDay)
+        }
+    }
+}
+
+/** A day, and its movements under it. */
+@Composable
+fun DayMovements(
+    day: LocalDate,
+    today: LocalDate,
+    movements: List<Movement>,
+    zone: ZoneId,
+    onMovement: (Movement) -> Unit,
+) {
+    Column(Modifier.padding(top = 10.dp)) {
+        Text(
+            dayTitle(day, today),
+            Modifier.padding(bottom = 6.dp).semantics { heading() },
+            color = Tokens.InkMuted,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+        HorizontalDivider(color = Tokens.Edge)
+        MovementRows(movements, zone, onMovement)
+    }
+}
+
+/** Nothing here yet, and what to do about it. */
 @Composable
 fun EmptyNote(title: String, detail: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(Tokens.Surface)
-            .padding(horizontal = 20.dp, vertical = 28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(title, color = Tokens.Ink, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-        Text(detail, color = Tokens.InkSubtle, fontSize = 14.sp)
+    Column(modifier.fillMaxWidth().padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(title, color = Tokens.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Text(detail, color = Tokens.InkMuted)
     }
 }

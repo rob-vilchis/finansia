@@ -31,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -40,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.finansia.R
 import app.finansia.core.api.ChatMessage
+import app.finansia.ui.BaseText
 import app.finansia.ui.ButtonKind
 import app.finansia.ui.GlassButton
 import app.finansia.ui.IconAction
@@ -87,7 +87,7 @@ fun ChatScreen(onBack: () -> Unit, model: ChatViewModel = viewModel()) {
                 Modifier.weight(1f).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
             ) {
-                Text("Pregúntame sobre tus finanzas, o pídeme registrar algo.", color = Tokens.InkMuted, fontSize = 15.sp)
+                Text("Pregúntame sobre tus finanzas, o pídeme registrar algo.", color = Tokens.InkMuted, fontSize = 17.sp)
                 SUGGESTIONS.forEach {
                     GlassButton(it, { send(it) }, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
                 }
@@ -97,7 +97,7 @@ fun ChatScreen(onBack: () -> Unit, model: ChatViewModel = viewModel()) {
                 Modifier.weight(1f).fillMaxWidth(),
                 state = list,
                 reverseLayout = true,
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 state.error?.let { item(key = "error") { Text(it, color = Tokens.Expense, fontSize = 14.sp) } }
@@ -118,50 +118,49 @@ fun ChatScreen(onBack: () -> Unit, model: ChatViewModel = viewModel()) {
 
 @Composable
 private fun Bubble(message: ChatMessage) {
-    val shape = RoundedCornerShape(16.dp)
-    Box(Modifier.fillMaxWidth(), contentAlignment = if (message.isFromUser) Alignment.CenterEnd else Alignment.CenterStart) {
-        Box(
+    // Only the question sits in a bubble; the answer is text on the page.
+    if (!message.isFromUser) {
+        MarkdownText(message.text, Modifier.fillMaxWidth().padding(vertical = 6.dp))
+        return
+    }
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+        Text(
+            message.text,
             Modifier
-                .widthIn(max = 340.dp)
-                .clip(shape)
-                .background(if (message.isFromUser) Tokens.AccentSoft else Tokens.Surface)
-                .border(1.dp, if (message.isFromUser) Tokens.AccentBorder else Tokens.Edge, shape)
+                .widthIn(max = 300.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Tokens.SurfaceStrong)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
-        ) {
-            if (message.isFromUser) {
-                Text(message.text, color = Tokens.Ink, fontSize = 15.sp, lineHeight = 21.sp)
-            } else {
-                MarkdownText(message.text)
-            }
-        }
+            color = Tokens.Ink,
+        )
     }
 }
 
 @Composable
 private fun InputBar(text: String, onChange: (String) -> Unit, canSend: Boolean, onSend: () -> Unit) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(12.dp)
     Row(
         Modifier
             .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
             .fillMaxWidth()
             .clip(shape)
-            .background(Tokens.SurfaceStrong)
-            .border(1.dp, Tokens.EdgeStrong, shape),
+            .background(Tokens.Surface)
+            .border(1.dp, Tokens.Edge, shape),
         verticalAlignment = Alignment.Bottom,
     ) {
         BasicTextField(
             text,
             onChange,
             Modifier.weight(1f).padding(start = 16.dp, top = 14.dp, bottom = 14.dp),
-            textStyle = TextStyle(color = Tokens.Ink, fontSize = 15.sp),
+            textStyle = BaseText.copy(color = Tokens.Ink),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             maxLines = 5,
             cursorBrush = SolidColor(Tokens.Accent),
             decorationBox = { field ->
-                if (text.isEmpty()) Text("Escribe tu pregunta", color = Tokens.InkFaint, fontSize = 15.sp)
+                if (text.isEmpty()) Text("Escribe tu pregunta", color = Tokens.InkFaint)
                 field()
             },
         )
-        IconAction(R.drawable.lucide_arrow_up, "Enviar", onSend, enabled = canSend, tint = Tokens.AccentText)
+        IconAction(R.drawable.lucide_arrow_up, "Enviar", onSend, enabled = canSend, tint = Tokens.Accent)
     }
 }

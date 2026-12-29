@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +36,7 @@ import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -73,7 +73,7 @@ import java.io.Serializable
 
 enum class Tab(val label: String, @DrawableRes val icon: Int) {
     HOME("Inicio", R.drawable.lucide_house),
-    MOVEMENTS("Movimientos", R.drawable.lucide_circle_dollar_sign),
+    MOVEMENTS("Movimientos", R.drawable.lucide_list),
     REVIEW("Revisar", R.drawable.lucide_list_checks),
     CATEGORIES("Categorías", R.drawable.lucide_tags),
     MORE("Más", R.drawable.lucide_ellipsis),
@@ -221,20 +221,28 @@ fun AppShell(model: BookViewModel = viewModel()) {
 @Composable
 private fun BottomBar(selected: Tab, toReview: Int, onSelect: (Tab) -> Unit) {
     Column(Modifier.background(Tokens.AppSecondary)) {
-        HorizontalDivider(color = Tokens.EdgeSoft)
-        Row(Modifier.navigationBarsPadding().fillMaxWidth().height(64.dp)) {
+        Row(Modifier.navigationBarsPadding().fillMaxWidth().height(72.dp)) {
             Tab.entries.forEach { tab ->
-                val color = if (tab == selected) Tokens.AccentText else Tokens.InkSubtle
+                val chosen = tab == selected
                 Column(
                     Modifier
                         .weight(1f)
-                        .height(64.dp)
-                        .selectable(tab == selected, role = Role.Tab) { onSelect(tab) },
+                        .height(72.dp)
+                        .selectable(chosen, role = Role.Tab) { onSelect(tab) },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
                 ) {
-                    Box {
-                        Icon(painterResource(tab.icon), null, Modifier.size(22.dp), tint = color)
+                    Box(
+                        Modifier
+                            .background(if (chosen) Tokens.SurfaceStrong else Color.Transparent, CircleShape)
+                            .padding(horizontal = 17.dp, vertical = 5.dp),
+                    ) {
+                        Icon(
+                            painterResource(tab.icon),
+                            null,
+                            Modifier.size(22.dp),
+                            tint = if (chosen) Tokens.Accent else Tokens.InkMuted,
+                        )
                         if (tab == Tab.REVIEW && toReview > 0) {
                             Text(
                                 if (toReview > 99) "99+" else "$toReview",
@@ -244,14 +252,21 @@ private fun BottomBar(selected: Tab, toReview: Int, onSelect: (Tab) -> Unit) {
                                     .clip(CircleShape)
                                     .background(Tokens.Accent)
                                     .padding(horizontal = 5.dp),
-                                color = Tokens.App,
+                                color = Tokens.OnAccent,
                                 fontSize = 11.sp,
                                 lineHeight = 15.sp,
                                 fontWeight = FontWeight.Bold,
                             )
                         }
                     }
-                    Text(tab.label, color = color, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1)
+                    Text(
+                        tab.label,
+                        color = if (chosen) Tokens.Ink else Tokens.InkMuted,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal,
+                        maxLines = 1,
+                    )
                 }
             }
         }

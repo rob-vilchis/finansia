@@ -29,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,6 +36,7 @@ import app.finansia.ui.GlassButton
 import app.finansia.ui.GlassInput
 import app.finansia.ui.SectionHeading
 import app.finansia.ui.Tokens
+import app.finansia.ui.movements.ScreenTitle
 
 @Composable
 fun AppPicker(model: ImportViewModel, watched: Set<String>, onDone: () -> Unit) {
@@ -56,7 +56,7 @@ fun AppPicker(model: ImportViewModel, watched: Set<String>, onDone: () -> Unit) 
             .padding(top = insets.calculateTopPadding() + 20.dp, start = 20.dp, end = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Apps de banco", color = Tokens.Ink, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        ScreenTitle("Apps de banco")
         Text(
             "Marca las que te avisan de tus compras. Solo se envían los avisos que mencionan dinero.",
             color = Tokens.InkMuted,
@@ -112,7 +112,7 @@ private fun LazyListScope.section(
                 colors = CheckboxDefaults.colors(
                     checkedColor = Tokens.Accent,
                     uncheckedColor = Tokens.EdgeStrong,
-                    checkmarkColor = Tokens.App,
+                    checkmarkColor = Tokens.OnAccent,
                 ),
             )
         }

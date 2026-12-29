@@ -39,11 +39,11 @@ fun MarkdownText(text: String, modifier: Modifier = Modifier) {
                 is Block.Heading -> Text(
                     block.runs.styled(),
                     color = Tokens.Ink,
-                    fontSize = 17.sp,
+                    fontSize = 18.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
                 is Block.Item -> Row(Modifier.padding(start = (block.depth * 16).dp)) {
-                    Text(block.marker, Modifier.widthIn(min = 18.dp), color = Tokens.AccentText, fontSize = 15.sp)
+                    Text(block.marker, Modifier.widthIn(min = 18.dp), color = Tokens.InkMuted)
                     Line(block.runs)
                 }
                 is Block.Table -> Table(block)
@@ -66,7 +66,7 @@ fun MarkdownText(text: String, modifier: Modifier = Modifier) {
 
 @Composable
 private fun Line(runs: List<TextRun>) {
-    Text(runs.styled(), color = Tokens.Ink, fontSize = 15.sp, lineHeight = 21.sp)
+    Text(runs.styled(), color = Tokens.Ink)
 }
 
 @Composable
@@ -79,7 +79,7 @@ private fun Table(table: Block.Table) {
                         cell.styled(),
                         Modifier.weight(1f),
                         color = if (index == 0) Tokens.InkMuted else Tokens.Ink,
-                        fontSize = 13.sp,
+                        fontSize = 15.sp,
                         fontWeight = if (index == 0) FontWeight.SemiBold else FontWeight.Normal,
                     )
                 }
@@ -95,7 +95,7 @@ private fun List<TextRun>.styled(): AnnotatedString = buildAnnotatedString {
             fontWeight = if (run.bold) FontWeight.SemiBold else null,
             fontStyle = if (run.italic) FontStyle.Italic else null,
             fontFamily = if (run.code) FontFamily.Monospace else null,
-            color = if (run.code) Tokens.AccentText else Color.Unspecified,
+            color = if (run.code) Tokens.Accent else Color.Unspecified,
         )
         withStyle(style) { append(run.text) }
     }

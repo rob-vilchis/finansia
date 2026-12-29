@@ -1,8 +1,8 @@
 package app.finansia.ui.categories
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,8 +15,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -26,10 +29,11 @@ import app.finansia.core.ledger.CategoryMonth
 import app.finansia.core.ledger.Ledger
 import app.finansia.data.Book
 import app.finansia.ui.BookViewModel
+import app.finansia.ui.CategorySwatch
 import app.finansia.ui.Figure
-import app.finansia.ui.GlassCard
 import app.finansia.ui.GlassInput
 import app.finansia.ui.Meter
+import app.finansia.ui.RowLine
 import app.finansia.ui.SectionHeading
 import app.finansia.ui.Tokens
 import app.finansia.ui.monthTitle
@@ -53,7 +57,7 @@ fun CategoriesScreen(model: BookViewModel, book: Book, onCategory: (String) -> U
     ScreenList(
         model,
         title = "Categorías",
-        overline = monthTitle(month),
+        subtitle = monthTitle(month),
         onAdd = { adding = true },
         addLabel = "Agregar categoría",
     ) {
@@ -67,8 +71,15 @@ fun CategoriesScreen(model: BookViewModel, book: Book, onCategory: (String) -> U
         listOf(MovementType.EXPENSE to "Gastos", MovementType.INCOME to "Ingresos").forEach { (type, title) ->
             val rows = found.filter { it.category.type == type }
             if (rows.isNotEmpty()) {
-                item(key = "title-$type") { SectionHeading(title, Modifier.padding(top = 10.dp)) }
-                rows.forEach { row -> item(key = row.category.id) { CategoryCard(row) { onCategory(row.category.id) } } }
+                item(key = "rows-$type") {
+                    Column(Modifier.padding(top = 14.dp)) {
+                        SectionHeading(title, Modifier.padding(bottom = 4.dp))
+                        rows.forEachIndexed { index, row ->
+                            if (index > 0) RowLine()
+                            CategoryRow(row) { onCategory(row.category.id) }
+                        }
+                    }
+                }
             }
         }
     }
@@ -83,7 +94,7 @@ private fun Summary(all: List<CategoryMonth>) {
 
     val over = all.filter { it.state == BudgetState.OVER }
     val near = all.count { it.state == BudgetState.NEAR }
-    GlassCard {
+    Column(Modifier.padding(vertical = 8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Figure("Gastado este mes", roundMoney(all.total { it.spent }), Modifier.weight(1f))
             Figure("Presupuesto total", roundMoney(all.total { it.budget ?: BigDecimal.ZERO }), Modifier.weight(1f))
@@ -111,19 +122,20 @@ private fun Summary(all: List<CategoryMonth>) {
 }
 
 @Composable
-private fun CategoryCard(row: CategoryMonth, onClick: () -> Unit) {
-    GlassCard(padding = PaddingValues(horizontal = 18.dp, vertical = 14.dp), onClick = onClick) {
-        Row(Modifier.fillMaxWidth()) {
+private fun CategoryRow(row: CategoryMonth, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 13.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CategorySwatch(row.category.name)
             Text(
                 row.category.name.trim(),
-                Modifier.weight(1f).padding(end = 12.dp),
+                Modifier.weight(1f).padding(horizontal = 12.dp),
                 color = Tokens.Ink,
-                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (row.category.type == MovementType.EXPENSE && row.spent.signum() > 0) {
-                Text(roundMoney(row.spent), color = Tokens.Ink, fontSize = 16.sp)
+                Text(roundMoney(row.spent), color = Tokens.Ink)
             }
         }
         BudgetMeter(row, Modifier.padding(top = 10.dp))
@@ -138,7 +150,7 @@ fun BudgetMeter(row: CategoryMonth, modifier: Modifier = Modifier) {
     val color: Color = when (row.state) {
         BudgetState.OVER -> Tokens.Expense
         BudgetState.NEAR -> Tokens.Warn
-        else -> Tokens.Income
+        else -> Tokens.Accent
     }
     Column(modifier) {
         Meter(share, color)
@@ -151,9 +163,9 @@ fun BudgetMeter(row: CategoryMonth, modifier: Modifier = Modifier) {
                 },
                 Modifier.weight(1f),
                 color = if (row.state == BudgetState.OK) Tokens.InkMuted else color,
-                fontSize = 13.sp,
+                fontSize = 14.sp,
             )
-            Text("${percent(share)} de ${roundMoney(budget)}", color = Tokens.InkSubtle, fontSize = 13.sp)
+            Text("${percent(share)} de ${roundMoney(budget)}", color = Tokens.InkSubtle, fontSize = 14.sp)
         }
     }
 }

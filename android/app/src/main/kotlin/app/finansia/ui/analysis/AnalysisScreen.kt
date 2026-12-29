@@ -1,7 +1,7 @@
 package app.finansia.ui.analysis
 
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,9 +20,8 @@ import app.finansia.data.Book
 import app.finansia.ui.BookViewModel
 import app.finansia.ui.Chips
 import app.finansia.ui.DatesField
-import app.finansia.ui.GlassCard
-import app.finansia.ui.SectionHeading
-import app.finansia.ui.SpendingBars
+import app.finansia.ui.MonthStrip
+import app.finansia.ui.SpendingList
 import app.finansia.ui.Tokens
 import app.finansia.ui.label
 import app.finansia.ui.longDate
@@ -49,23 +48,28 @@ fun AnalysisScreen(model: BookViewModel, book: Book, onCategory: (String) -> Uni
         }
         if (dates.span == Span.CUSTOM) item(key = "days") { DatesField(dates) { dates = it } }
         item(key = "spending") {
-            GlassCard {
-                SectionHeading("Gastos por categoría")
-                Text(money(total), color = Tokens.Ink, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+            Column(Modifier.padding(top = 8.dp)) {
+                Text("Gastaste", color = Tokens.InkMuted, fontSize = 17.sp)
+                Text(
+                    money(total),
+                    color = Tokens.Ink,
+                    fontSize = 34.sp,
+                    lineHeight = 40.sp,
+                    fontWeight = FontWeight.Bold,
+                )
                 Text(
                     if (dates.from == dates.to) {
                         longDate(dates.from)
                     } else {
                         "Del ${longDate(dates.from)} al ${longDate(dates.to)}"
                     },
-                    color = Tokens.InkSubtle,
-                    fontSize = 14.sp,
+                    color = Tokens.InkMuted,
                 )
-                Spacer(Modifier.height(10.dp))
+                MonthStrip(spending, BigDecimal.ZERO, Modifier.padding(top = 16.dp, bottom = 12.dp))
                 if (spending.isEmpty()) {
                     Text("Sin gastos en estas fechas.", color = Tokens.InkMuted, fontSize = 15.sp)
                 }
-                SpendingBars(spending, onCategory, of = total)
+                SpendingList(spending, onCategory, of = total)
             }
         }
     }

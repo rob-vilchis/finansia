@@ -1,9 +1,10 @@
 package app.finansia.ui.accounts
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
@@ -25,11 +27,10 @@ import app.finansia.core.ledger.Ledger
 import app.finansia.data.Book
 import app.finansia.ui.BookViewModel
 import app.finansia.ui.FormDialog
-import app.finansia.ui.GlassCard
 import app.finansia.ui.GlassInput
 import app.finansia.ui.IconAction
 import app.finansia.ui.Labeled
-import app.finansia.ui.SectionHeading
+import app.finansia.ui.RowLine
 import app.finansia.ui.Tokens
 import app.finansia.ui.money
 import app.finansia.ui.movements.EmptyNote
@@ -55,37 +56,37 @@ fun AccountsScreen(model: BookViewModel, book: Book, onAccount: (String) -> Unit
             item { EmptyNote("Aún no tienes cuentas", "Agrega la primera con el botón +.") }
         } else {
             item(key = "total") {
-                GlassCard {
-                    SectionHeading("Saldo total")
+                Column(Modifier.padding(top = 8.dp, bottom = 8.dp)) {
+                    Text("Saldo total", color = Tokens.InkMuted, fontSize = 17.sp)
                     Text(
                         money(book.accounts.fold(BigDecimal.ZERO) { sum, account -> sum + account.balance }),
                         color = Tokens.Ink,
-                        fontSize = 30.sp,
+                        fontSize = 34.sp,
+                        lineHeight = 40.sp,
                         fontWeight = FontWeight.Bold,
                     )
                 }
             }
         }
-        book.accounts.forEach { account ->
-            item(key = account.id) {
-                GlassCard(
-                    padding = PaddingValues(start = 18.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
-                    onClick = { onAccount(account.name) },
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+        item(key = "accounts") {
+            Column {
+                book.accounts.forEachIndexed { index, account ->
+                    if (index > 0) RowLine()
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable(role = Role.Button) { onAccount(account.name) }
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Column(Modifier.weight(1f)) {
                             Text(
                                 account.name.trim(),
                                 color = Tokens.Ink,
-                                fontSize = 16.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            Text(
-                                money(account.balance),
-                                color = if (account.balance.signum() < 0) Tokens.Expense else Tokens.InkMuted,
-                                fontSize = 15.sp,
-                            )
+                            Text(money(account.balance), color = Tokens.InkMuted)
                         }
                         IconAction(R.drawable.lucide_pencil, "Cambiar nombre de ${account.name.trim()}", {
                             open = Open.Rename(account)
@@ -105,7 +106,7 @@ fun AccountsScreen(model: BookViewModel, book: Book, onAccount: (String) -> Unit
                     "Solo se pueden eliminar las cuentas sin movimientos ni metas.",
                     Modifier.fillMaxWidth(),
                     color = Tokens.InkSubtle,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                 )
             }
         }

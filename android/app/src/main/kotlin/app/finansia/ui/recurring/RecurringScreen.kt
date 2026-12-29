@@ -3,7 +3,9 @@ package app.finansia.ui.recurring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
@@ -34,13 +36,13 @@ import app.finansia.ui.ButtonKind
 import app.finansia.ui.DayField
 import app.finansia.ui.FormDialog
 import app.finansia.ui.GlassButton
-import app.finansia.ui.GlassCard
 import app.finansia.ui.GlassInput
 import app.finansia.ui.GlassSelect
 import app.finansia.ui.Labeled
 import app.finansia.ui.MoneyInput
-import app.finansia.ui.Pill
+import app.finansia.ui.RowLine
 import app.finansia.ui.Segmented
+import app.finansia.ui.StatusText
 import app.finansia.ui.Tokens
 import app.finansia.ui.longDate
 import app.finansia.ui.money
@@ -166,13 +168,12 @@ private fun RecurringCard(
     onDelete: () -> Unit,
     onToggle: () -> Unit,
 ) {
-    GlassCard {
+    Column(Modifier.padding(top = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 recurring.description.trim(),
                 Modifier.weight(1f).padding(end = 12.dp),
                 color = Tokens.Ink,
-                fontSize = 16.sp,
                 fontWeight = FontWeight.Medium,
             )
             Text(
@@ -184,9 +185,8 @@ private fun RecurringCard(
                 color = when (recurring.type) {
                     MovementType.INCOME -> Tokens.Income
                     MovementType.EXPENSE -> Tokens.Ink
-                    MovementType.TRANSFER -> Tokens.AccentText
+                    MovementType.TRANSFER -> Tokens.InkMuted
                 },
-                fontSize = 16.sp,
                 fontWeight = FontWeight.Medium,
             )
         }
@@ -200,16 +200,16 @@ private fun RecurringCard(
             ).joinToString(" · "),
             Modifier.padding(top = 4.dp),
             color = Tokens.InkSubtle,
-            fontSize = 13.sp,
+            fontSize = 14.sp,
         )
         Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (recurring.isActive) {
                 Text("Próximo: ${longDate(recurring.nextRunDate)}", color = Tokens.InkMuted, fontSize = 14.sp)
             } else {
-                Pill("Pausado", Tokens.Warn)
+                StatusText("Pausado", Tokens.Warn)
             }
         }
-        recurring.endDate?.let { Text("Hasta el ${longDate(it)}", color = Tokens.InkSubtle, fontSize = 13.sp) }
+        recurring.endDate?.let { Text("Hasta el ${longDate(it)}", color = Tokens.InkSubtle, fontSize = 14.sp) }
         Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GlassButton("Editar", onEdit, Modifier.weight(1f), ButtonKind.SECONDARY)
             GlassButton(
@@ -223,8 +223,10 @@ private fun RecurringCard(
                 ButtonKind.SECONDARY,
                 enabled = !busy,
             )
-            GlassButton("Eliminar", onDelete, Modifier.weight(1f), ButtonKind.GHOST)
+            GlassButton("Eliminar", onDelete, Modifier.weight(1f), ButtonKind.DANGER)
         }
+        Spacer(Modifier.height(16.dp))
+        RowLine()
     }
 }
 
@@ -330,7 +332,7 @@ private fun RecurringForm(
             )
         }
         if (frequency == Frequency.BIWEEKLY) {
-            Text("Cae el día 15 y el último de cada mes.", color = Tokens.InkSubtle, fontSize = 13.sp)
+            Text("Cae el día 15 y el último de cada mes.", color = Tokens.InkSubtle, fontSize = 14.sp)
         }
         Labeled("Empieza") { DayField(start, Modifier.fillMaxWidth()) { start = it } }
         Labeled("Termina (opcional)") {
@@ -353,7 +355,7 @@ private fun RecurringForm(
             Text(
                 "La fecha ya pasó: Finansia también va a registrar los pagos desde ese día.",
                 color = Tokens.Warn,
-                fontSize = 13.sp,
+                fontSize = 14.sp,
             )
         }
     }

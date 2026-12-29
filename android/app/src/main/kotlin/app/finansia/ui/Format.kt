@@ -16,7 +16,7 @@ private val fullDay = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", Mexico)
 private val fullDayAndYear = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Mexico)
 private val monthAndYear = DateTimeFormatter.ofPattern("MMMM yyyy", Mexico)
 private val shortDay = DateTimeFormatter.ofPattern("d MMM yyyy", Mexico)
-private val shortMonth = DateTimeFormatter.ofPattern("MMM", Mexico)
+private val onlyMonth = DateTimeFormatter.ofPattern("LLLL", Mexico)
 private val clock = DateTimeFormatter.ofPattern("HH:mm", Mexico)
 private val dayAndClock = DateTimeFormatter.ofPattern("d MMM, HH:mm", Mexico)
 
@@ -52,7 +52,9 @@ fun shortDate(day: LocalDate): String = shortDay.format(day).replace(".", "")
 
 fun monthTitle(month: YearMonth): String = monthAndYear.format(month).sentence()
 
-fun monthLabel(month: YearMonth): String = shortMonth.format(month).trimEnd('.').sentence()
+/** "Diciembre", and the year only when it isn't this one. */
+fun monthName(month: YearMonth, today: YearMonth = YearMonth.now()): String =
+    if (month.year == today.year) onlyMonth.format(month).sentence() else monthTitle(month)
 
 fun time(moment: Instant, zone: ZoneId = ZoneId.systemDefault()): String =
     clock.format(moment.atZone(zone))

@@ -130,7 +130,7 @@ class ImportFlowTest {
 
             compose.onNode(hasScrollAction()).performScrollToNode(hasText("Cambiar apps"))
             compose.onNodeWithText("Cambiar apps").performClick()
-            compose.waitUntil(20_000) { compose.onAllNodesWithText("Apps").fetchSemanticsNodes().isNotEmpty() || compose.onAllNodesWithText("APPS").fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(20_000) { compose.onAllNodesWithText("Apps").fetchSemanticsNodes().isNotEmpty() }
             screenshot("4-elegir-apps")
         }
     }
